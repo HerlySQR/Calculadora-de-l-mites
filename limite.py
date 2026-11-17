@@ -332,8 +332,7 @@ def ejecutar_limites():
                     ax.set_ylim(ymin, ymax)
 
                 # LÍNEA x = a
-                ax.axvline(float(a), color = "red", linestyle = "--", linewidth = 1, label = f"x = {float(a):g}"
-)
+                ax.axvline(float(a), color = "red", linestyle = "--", linewidth = 1, label = f"x = {float(a):g}")
 
                 # LÍNEA HORIZONTAL DEL LÍMITE
                 if (tipo_grafica == "continua" or tipo_grafica == "removible"):
