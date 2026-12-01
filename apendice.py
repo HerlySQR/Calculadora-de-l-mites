@@ -1050,6 +1050,93 @@ def ejecutar_apendice():
                 r"=\frac{\lim_{x\to a}\frac{f(x)-f(a)}{x-a}}{\lim_{x\to a}\frac{g(x)-g(a)}{x-a}}=\frac{f'(a)}{g'(a)}"
             )
             
+            st.write(
+                "Ejemplos:"
+            )
+            
+            st.write(
+                "1)"
+            )
+
+            st.latex(
+                r"\lim_{x\to 1}\frac{\ln(x)}{x-1}=\frac{0}{0} \text{ (indeterminación)}"
+            )
+
+            st.latex(
+                r"\lim_{x\to 1}\frac{\ln(x)}{x-1}=\lim_{x\to 1}\frac{(\ln(x))'}{(x-1)'}=\lim_{x\to 1}\frac{1/x}{1}=\lim_{x\to 1}\frac{1}{x}=1"
+            )
+            
+            st.write(
+                "2)"
+            )
+
+            st.latex(
+                r"\lim_{x\to 0} x\ln(x) = \lim_{x\to 0} \frac{\ln(x)}{1/x} = \frac{-\infty}{\infty} \text{ (indeterminación)}"
+            )
+
+            st.latex(
+                r"\lim_{x\to 0} \frac{\ln(x)}{1/x} = \lim_{x\to 0} \frac{(\ln(x))'}{\left(1/x\right)'} = \lim_{x\to 0} \frac{1/x}{-1/x^2} = \lim_{x\to 0} -x = 0"
+            )
+
+            st.write(
+                "**Pero cuidado, la regla no siempre funciona, por ejemplo:**"
+            )
+
+            st.write(
+                "1)"
+            )
+
+            st.latex(
+                r"\lim_{x\to\infty} \frac{x+\sin(x)}{x} = \frac{\infty}{\infty} \text{ (indeterminación)}"
+            )
+
+            st.latex(
+                r"\lim_{x\to\infty} \frac{x+\sin(x)}{x} = \lim_{x\to\infty} \frac{(x+\sin(x))'}{(x)'} = \lim_{x\to\infty} \frac{1+\cos(x)}{1}"
+            )
+
+            st.write(
+                r"Pero $\lim_{x\to\infty} 1+\cos(x)$ no existe, ya que $\cos(x)$ oscila entre -1 y 1, por lo que la regla de L'Hôpital no nos ayuda a "
+                r"resolver este límite."
+            )
+
+            st.write(
+                r"Este límite se debe resolver de forma algebráica, dividiendo el numerador y el denominador por $x$:"
+            )
+
+            st.latex(
+                r"\lim_{x\to\infty} \frac{x+\sin(x)}{x} = \lim_{x\to\infty} \frac{1+\frac{\sin(x)}{x}}{1} = 1"
+            )
+
+            st.write(
+                "2)"
+            )
+
+            st.latex(
+                r"\lim_{x\to \infty} \frac{\sqrt{x^2+1}}{x} = \frac{\infty}{\infty} \text{ (indeterminación)}"
+            )
+
+            st.latex(
+                r"\lim_{x\to \infty} \frac{\sqrt{x^2+1}}{x} = \lim_{x\to \infty} \frac{(\sqrt{x^2+1})'}{(x)'} = \lim_{x\to \infty} \frac{x/\sqrt{x^2+1}}{1}"
+                r"= \lim_{x\to \infty} \frac{x}{\sqrt{x^2+1}} = \frac{\infty}{\infty} \text{ (indeterminación)}"
+            )
+
+            st.write(
+                r"Esto normalmente no es problema, podemos usar de nuevo la regla de L'Hôpital:"
+            )
+
+            st.latex(
+                r"\lim_{x\to \infty} \frac{x}{\sqrt{x^2+1}} = \lim_{x\to \infty} \frac{(x)'}{(\sqrt{x^2+1})'} = \lim_{x\to \infty} \frac{1}{x/\sqrt{x^2+1}}"
+                r"= \lim_{x\to \infty} \frac{\sqrt{x^2+1}}{x}"
+            )
+
+            st.write(
+                r"Como pueden ver, hemos vuelto al límite original, por lo que la regla de L'Hôpital no nos ayuda a resolver este límite. Para resolverlo, "
+                r"debemos usar un método algebráico, dividiendo el numerador y el denominador por $x$:"
+            )
+
+            st.latex(
+                r"\lim_{x\to \infty} \frac{\sqrt{x^2+1}}{x} = \lim_{x\to \infty} \frac{\frac{1}{x}\sqrt{x^2+1}}{\frac{1}{x}x} = \lim_{x\to \infty} \frac{\sqrt{1+\frac{1}{x^2}}}{1} = 1"
+            )
 
     # PESTAÑA INTEGRALES
     with pestanas[4]:
