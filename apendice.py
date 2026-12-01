@@ -315,6 +315,43 @@ def ejecutar_apendice():
                 r"Como los límites laterales no son iguales, el límite $\lim_{x\to 0}\frac{1}{x}$ no existe."
             )
 
+            st.write(
+                r"**Discontinuidad removible:**"
+            )
+
+            st.write(
+                r"Si $\lim_{x\to a^-}f(x)=\lim_{x\to a^+}f(x)$, pero $f(a)$ no está definido o es distinto al límite, "
+                r"entonces la función tiene una discontinuidad removible en $a$."
+            )
+
+            st.write(
+                r"Por ejemplo, la función $f(x)=\frac{x^2-1}{x-1}$ tiene una discontinuidad removible en $x=1$, porque:"
+            )
+
+            st.latex(
+                r"\lim_{x\to 1^-}\frac{x^2-1}{x-1}=\lim_{x\to 1^+}\frac{x^2-1}{x-1}=2"
+            )
+
+            st.write(
+                r"Pero $f(1)$ no está definido, por lo que la función tiene una discontinuidad removible en $x=1$."
+            )
+
+            st.write(
+                r"**Discontinuidad de salto:**"
+            )
+
+            st.write(
+                r"Si $\lim_{x\to a^-}f(x)\neq\lim_{x\to a^+}f(x)$, entonces la función tiene una discontinuidad de salto en $a$."
+            )
+
+            st.write(
+                r"Por ejemplo, la función $f(x)=\begin{cases}1,&    x<0\\2,&x\geq 0\end{cases}$ tiene una discontinuidad de salto en $x=0$, porque:"
+            )
+
+            st.latex(
+                r"\lim_{x\to 0^-}f(x)=1\neq\lim_{x\to 0^+}f(x)=2"
+            )
+
         with st.expander("3. Límites al infinito"):
             st.write(
                 "Existen 2 casos:" 
@@ -429,6 +466,161 @@ def ejecutar_apendice():
             st.latex(
                 r"\left|\frac{1}{x}-0\right|=\frac{1}{x}<\frac{1}{\max\left\{1, \frac{1}{\varepsilon}\right\}}"
                 r"=\min\{1, \varepsilon\}\leq \varepsilon"
+            )
+
+            st.write(
+                r"**3. Cuando $x$ tiende a infinito y la función tiende a infinito:**"
+            )
+
+            st.latex(
+                r"\lim_{x\to \infty}f(x)=+\infty,\qquad \lim_{x\to -\infty}f(x)=-\infty,"
+                r"\qquad \lim_{x\to \infty}f(x)=-\infty,\qquad \lim_{x\to -\infty}f(x)=+\infty"
+            )
+
+            st.write(
+                r"Este último es una combinación de los dos casos anteriores, y se puede demostrar de manera similar."
+            )
+
+        with st.expander("4. Propiedades de los límites"):
+            st.write(
+                r"Si $f$ es contínua en $a$, entonces:"
+            )
+
+            st.latex(
+                r"\lim_{x\to a}f(x)=f(a)"
+            )
+
+            st.write(
+                r"Si $\lim_{x\to a}f(x)=L$ y $\lim_{x\to a}g(x)=M$, entonces:"
+            )
+
+            st.latex(
+                r"\lim_{x\to a}(f(x)+g(x))=L+M"
+            )
+
+            st.latex(
+                r"\lim_{x\to a}(f(x)-g(x))=L-M"
+            )
+
+            st.latex(
+                r"\lim_{x\to a}(f(x)\cdot g(x))=L\cdot M"
+            )
+
+            st.latex(
+                r"\lim_{x\to a}\left(\frac{f(x)}{g(x)}\right)=\frac{L}{M},\quad M\neq 0"
+            )
+
+            st.latex(
+                r"\lim_{x\to a}(c\cdot f(x))=c\cdot L,\quad c\in \mathbb{R}"
+            )
+
+            st.write(
+                r"Si $\lim_{x\to a}f(x)=L$ y $\lim_{x\to a}g(x)=\pm\infty$, entonces:"
+            )
+
+            st.latex(
+                r"\lim_{x\to a}(f(x)+g(x))=\pm\infty"
+            )
+
+            st.latex(
+                r"\lim_{x\to a}(f(x)\cdot g(x))=\pm\infty"
+            )
+
+            st.latex(
+                r"\lim_{x\to a}\left(\frac{f(x)}{g(x)}\right)=0"
+            )
+
+        with st.expander("5. Límites notables"):
+            st.latex(
+                r"\lim_{x\to 0}\frac{\sin(x)}{x}=1"
+            )
+
+            st.latex(
+                r"\lim_{x\to 0}\frac{1 - \cos(x)}{x}=0"
+            )
+
+            st.latex(
+                r"\lim_{x\to \infty}\left(1+\frac{1}{x}\right)^x=e"
+            )
+
+            st.latex(
+                r"\lim_{x\to 0}\frac{e^x-1}{x}=1"
+            )
+
+            st.latex(
+                r"\lim_{x\to 0}\frac{\ln(1+x)}{x}=1"
+            )
+
+        with st.expander("6. Indeterminaciones"):
+
+            st.write(
+                r"Una indeterminación es una expresión que no tiene un valor único determinado. Existen 7 tipos de indeterminaciones:"
+            )
+
+            st.write(
+                r"**1. $\frac{0}{0}$**"
+            )
+
+            st.write(
+                r"Para poder resolver esta indeterminación, se pueden utilizar técnicas como la factorización ya que muchas veces el numerador y"
+                r"el denominador tienen factores comunes que se pueden cancelar."
+            )
+
+            st.write(
+                r"**2. $\frac{\infty}{\infty}$**"
+            )
+
+            st.write(
+                r"Para poder resolver esta indeterminación, se puede convertir a una indeterminación del tipo $\frac{0}{0}$, por ejemplo, si"
+                r"tenemos $\frac{\infty}{\infty}$, podemos dividir el numerador y el denominador por la misma cantidad que tiende a infinito,"
+                r"y así obtener una indeterminación del tipo $\frac{0}{0}$."
+            )
+
+            st.write(
+                r"**3. $0\cdot \infty$**"
+            )
+
+            st.write(
+                r"Para poder resolver esta indeterminación, se puede convertir a una indeterminación del tipo $\frac{0}{0}$, por ejemplo, si"
+                r"tenemos $0\cdot \infty$, podemos escribirlo como $\frac{0}{\frac{1}{\infty}}$ o $\frac{\infty}{\frac{1}{0}}$, y así obtener"
+                r"una indeterminación del tipo $\frac{0}{0}$."
+            )
+
+            st.write(
+                r"**4. $\infty - \infty$**"
+            )
+
+            st.write(
+                r"Para poder resolver esta indeterminación, se puede convertir a una indeterminación del tipo $\frac{\infty}{\infty}$, por ejemplo,"
+                r"si tenemos $\infty - \infty$, lo multiplicamos y dividimos por su conjugado, o sea, si tenemos $\infty - \infty$, podemos escribirlo"
+                r"como $\frac{\infty^2 - \infty^2}{\infty + \infty}$ y en este caso, uno de los términos supera al otro."
+            )
+
+            st.write(
+                r"**5. $0^0$**"
+            )
+
+            st.write(
+                r"Para resolver esta indeterminación, se usa el logaritmo natural, ya que $0^0=e^{\ln(0^0)}=e^{0\cdot (-\infty)}$, y así se convierte en"
+                r"una indeterminación del tipo $0\cdot \infty$."
+            )
+
+            st.write(
+                r"**6. $\infty^0$**"
+            )
+
+            st.write(
+                r"Para resolver esta indeterminación, se usa el logaritmo natural, ya que $\infty^0=e^{\ln(\infty^0)}=e^{0\cdot \infty}$, y así se"
+                r"convierte enuna indeterminación del tipo $0\cdot \infty$."
+            )
+
+            st.write(
+                r"**7. $1^\infty$**"
+            )
+
+            st.write(
+                r"Para resolver esta indeterminación, recordemos que $\lim_{x\to \infty}\left(1+\frac{a}{x}\right)^{bx}=e^{ab}$ por lo que podemos"
+                r"reescribir la expresión a un caso similar."
             )
 
     # PESTAÑA DERIVADAS
