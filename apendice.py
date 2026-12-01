@@ -1,5 +1,7 @@
 
 import streamlit as st
+import matplotlib.pyplot as plt
+import numpy as np
 
 def ejecutar_apendice():
     st.header("Apéndice")
@@ -43,8 +45,9 @@ def ejecutar_apendice():
         - Definición de derivada
         - Interpretación geométrica
         - Reglas de derivación
-        - Derivadas laterales
+        - Derivadas de funciones elementales
         - Relación entre continuidad y derivabilidad
+        - Regla de L'Hôpital
 
         ### 3. Integrales
         - Sumas de Riemann
@@ -682,6 +685,371 @@ def ejecutar_apendice():
     # PESTAÑA DERIVADAS
     with pestanas[3]:
         st.subheader("Derivadas")
+
+        with st.expander("1. Definición de derivada"):
+            st.write(
+                r"La derivada de una función $f$ en un punto $a$ es el límite del cociente incremental cuando el incremento tiende a cero:"
+            )
+
+            st.latex(
+                r"f'(a)=\lim_{h\to 0}\frac{f(a+h)-f(a)}{h}"
+            )
+
+            st.write(
+                r"Si este límite existe, decimos que la función es derivable en $a$."
+            )
+
+            st.write(
+                r"Otra forma de escribir la derivada es:"
+            )
+
+            st.latex(
+                r"f'(a)=\lim_{x\to a}\frac{f(x)-f(a)}{x-a}"
+            )
+
+            st.write(
+                r"Si la función es derivable en todos los puntos de su dominio, decimos que la función es derivable."
+            )
+            st.write(
+                r"Si $f$ es derivable por la izquierda y por la derecha en $a$, entonces:"
+            )
+
+            st.latex(
+                r"f'(a^-)=\lim_{h\to 0^-}\frac{f(a+h)-f(a)}{h},\qquad "
+                r"f'(a^+)=\lim_{h\to 0^+}\frac{f(a+h)-f(a)}{h}"
+            )
+
+            st.write(
+                r"Si ambos límites laterales existen y son iguales, entonces la función es derivable en $a$ y se cumple que:"
+            )
+
+            st.latex(
+                r"f'(a)=f'(a^-)=f'(a^+)"
+            )
+
+            st.write(
+                r"Si los límites laterales no son iguales, entonces la función no es derivable en $a$."
+            )
+
+            st.write(
+                r"Por ejemplo, la función $f(x)=|x|$ no es derivable en $x=0$, porque:"
+            )
+
+            st.latex(
+                r"f'(0^-)=\lim_{h\to 0^-}\frac{|0+h|-|0|}{h}=\lim_{h\to 0^-}\frac{-h}{h}=-1"
+            )
+
+            st.latex(
+                r"f'(0^+)=\lim_{h\to 0^+}\frac{|0+h|-|0|}{h}=\lim_{h\to 0^+}\frac{h}{h}=1"
+            )
+
+        with st.expander("2. Interpretación geométrica"):
+            st.write(
+                r"La derivada de una función en un punto nos da la pendiente de una recta especial que corta a la curva de la función en ese punto "
+                r"llamada recta tangente."
+            )
+
+            # Función y parámetros
+            def f(x):
+                return x**2
+
+            a = 1
+            h = 1
+
+            # Pendientes
+            m_secante = (f(a + h) - f(a)) / h
+            m_tangente = 2 * a
+
+            # Rectas
+            def secante(x):
+                return f(a) + m_secante * (x - a)
+
+            def tangente(x):
+                return f(a) + m_tangente * (x - a)
+
+            x = np.linspace(-0.5, 3, 300)
+
+            col1, col2 = st.columns(2)
+
+            # GRÁFICA 1: SECANTE
+            with col1:
+                fig1, ax1 = plt.subplots(figsize=(4, 3))
+
+                ax1.plot(x, f(x), label="f(x) = x²")
+                ax1.plot(x, secante(x), "--", label="Recta secante")
+
+                ax1.scatter([a, a+h], [f(a), f(a+h)], color="red", zorder=3)
+
+                ax1.annotate("P", (a, f(a)), xytext=(5, -15),
+                            textcoords="offset points")
+                ax1.annotate("Q", (a+h, f(a+h)), xytext=(5, 5),
+                            textcoords="offset points")
+
+                ax1.set_title("Recta secante")
+                ax1.set_xlabel("x")
+                ax1.set_ylabel("y")
+                ax1.grid(True, alpha=0.3)
+                ax1.legend()
+
+                st.pyplot(fig1)
+                plt.close(fig1)
+
+            # GRÁFICA 2: TANGENTE
+            with col2:
+                fig2, ax2 = plt.subplots(figsize=(4, 3))
+
+                ax2.plot(x, f(x), label="f(x) = x²")
+                ax2.plot(x, tangente(x), "--", color="green",
+                        label="Recta tangente")
+
+                ax2.scatter(a, f(a), color="red", zorder=3)
+                ax2.annotate("P", (a, f(a)), xytext=(5, -15),
+                            textcoords="offset points")
+
+                ax2.set_title("Recta tangente")
+                ax2.set_xlabel("x")
+                ax2.set_ylabel("y")
+                ax2.grid(True, alpha=0.3)
+                ax2.legend()
+
+                st.pyplot(fig2)
+                plt.close(fig2)
+
+            st.write(
+                r"Si $f'(a)>0$, la función es creciente en $a$; si $f'(a)<0$, la función es decreciente en $a$; y si $f'(a)=0$, el punto puede ser un " 
+                r"máximo, mínimo o punto de inflexión."
+            )
+
+            funciones = [
+                {
+                    "nombre": "Mínimo local",
+                    "formula": r"f(x)=x^2",
+                    "derivada": r"f'(x)=2x",
+                    "f": lambda x: x**2,
+                    "df": lambda x: 2*x,
+                    "descripcion": "La función pasa de decreciente a creciente."
+                },
+                {
+                    "nombre": "Máximo local",
+                    "formula": r"f(x)=-x^2",
+                    "derivada": r"f'(x)=-2x",
+                    "f": lambda x: -x**2,
+                    "df": lambda x: -2*x,
+                    "descripcion": "La función pasa de creciente a decreciente."
+                },
+                {
+                    "nombre": "Punto de inflexión estacionario",
+                    "formula": r"f(x)=x^3",
+                    "derivada": r"f'(x)=3x^2",
+                    "f": lambda x: x**3,
+                    "df": lambda x: 3*x**2,
+                    "descripcion": "La función cambia de concavidad, pero sigue siendo creciente."
+                }
+            ]
+
+            x = np.linspace(-2, 2, 400)
+
+            for datos in funciones:
+
+                st.markdown(f"### {datos['nombre']}")
+                st.latex(datos["formula"])
+                st.latex(datos["derivada"])
+
+                fig, ax = plt.subplots(figsize=(8, 4))
+
+                ax.plot(x, datos["f"](x), label="Función original")
+                ax.axhline(0, color="black", linewidth=0.8)
+                ax.axvline(0, color="gray", linestyle="--", alpha=0.7)
+
+                ax.scatter(
+                    [0], [datos["f"](0)],
+                    color="red",
+                    zorder=3,
+                    label="Punto donde f'(x) = 0"
+                )
+
+                ax.set_xlabel("x")
+                ax.set_ylabel("f(x)")
+                ax.grid(True, alpha=0.3)
+                ax.legend()
+
+                st.pyplot(fig)
+                plt.close(fig)
+
+                st.write(datos["descripcion"])
+
+        with st.expander("3. Reglas de derivación"):
+            st.write(
+                r"Si $f$ y $g$ son funciones derivables, entonces:"
+            )
+
+            st.latex(
+                r"(f+g)'=f'+g'"
+            )
+
+            st.latex(
+                r"(f-g)'=f'-g'"
+            )
+
+            st.latex(
+                r"(f\cdot g)'=f'\cdot g+f\cdot g'"
+            )
+
+            st.latex(
+                r"\left(\frac{f}{g}\right)'=\frac{f'\cdot g-f\cdot g'}{g^2},\quad g\neq 0"
+            )
+
+            st.latex(
+                r"(c\cdot f)'=c\cdot f',\quad c\in \mathbb{R}"
+            )
+
+            st.write(
+                r"Si $f$ es derivable y $g$ es derivable, entonces la composición $f\circ g$ es derivable y se cumple la regla de la cadena:"
+            )
+
+            st.latex(
+                r"(f\circ g)'(x)=f'(g(x))\cdot g'(x)"
+            )
+
+        with st.expander("4. Derivadas de funciones elementales"):
+
+            st.latex(
+                r"(x^n)'=nx^{n-1},\quad n\in \mathbb{R}"
+            )
+
+            st.latex(
+                r"(\sin(x))'=\cos(x)"
+            )
+
+            st.latex(
+                r"(\cos(x))'=-\sin(x)"
+            )
+
+            st.write(
+                r"Estas 2 últimas derivadas se pueden demostrar usando la definición de derivada y los límites notables: "
+                r"$\lim_{h \to 0} \frac{\sin h}{h} = 1$ y $\lim_{h \to 0} \frac{\cos h - 1}{h} = 0$"
+            )
+
+            st.latex(
+                r"(\tan(x))'=\sec^2(x)"
+            )
+
+            st.latex(
+                r"(\cot(x))'=-\csc^2(x)"
+            )
+
+            st.latex(
+                r"(\sec(x))'=\sec(x)\tan(x)"
+            )
+
+            st.latex(
+                r"(\csc(x))'=-\csc(x)\cot(x)"
+            )
+
+            st.write(
+                r"Estas 4 últimas derivadas se pueden demostrar usando la definición de derivada y las identidades trigonométricas: "
+                r"$\tan(x) = \frac{\sin(x)}{\cos(x)}$, $\cot(x) = \frac{\cos(x)}{\sin(x)}$, $\sec(x) = \frac{1}{\cos(x)}$ y $\csc(x) = \frac{1}{\sin(x)}$"
+            )
+
+            st.latex(
+                r"(e^x)'=e^x"
+            )
+
+            st.latex(
+                r"(a^x)'=a^x\ln(a),\quad a>0"
+            )
+
+            st.latex(
+                r"(\ln(x))'=\frac{1}{x},\quad x>0"
+            )
+
+            st.latex(
+                r"(\log_a(x))'=\frac{1}{x\ln(a)},\quad x>0,\ a>0,\ a\neq 1"
+            )
+
+            st.write(
+                r"Estas 2 últimas derivadas se pueden demostrar usando la definición de derivada y las propiedades de los logaritmos: "
+                r"$\ln(x) = \log_e(x)$ y $\log_a(x) = \frac{\ln(x)}{\ln(a)}$ y el límite notable: $\lim_{h \to 0} \frac{a^h - 1}{h} = \ln(a)$"
+            )
+
+        with st.expander("5. Relación entre derivadas y continuidad"):
+            st.write(
+                r"Si una función es derivable en un punto, entonces es continua en ese punto. "
+                r"Sin embargo, la recíproca no es necesariamente cierta: una función puede ser continua en un punto pero no ser derivable allí."
+            )
+
+            st.write(
+                r"Por ejemplo, la función $f(x) = |x|$ es continua en $x=0$, pero no es derivable allí, ya que los límites laterales de la derivada "
+                r"no coinciden."
+            )
+
+            st.write(
+                r"En resumen, la derivabilidad implica continuidad, pero la continuidad no implica derivabilidad."
+            )
+
+            st.write(
+                "**Demostración:**"
+            )
+
+            st.write(
+                r"Si $f$ es derivable en $a$, entonces:"
+            )
+
+            st.latex(
+                r"\lim_{h\to 0}\frac{f(a+h)-f(a)}{h}=f'(a)"
+            )
+
+            st.write(
+                r"Multiplicando ambos lados por $h$:"
+            )
+
+            st.latex(
+                r"\lim_{h\to 0}(f(a+h)-f(a))=f'(a)\cdot \lim_{h\to 0}h=f'(a)\cdot 0=0"
+            )
+
+            st.write(
+                r"Por lo que:"
+            )
+
+            st.latex(
+                r"\lim_{h\to 0}f(a+h)=f(a)"
+            )
+
+            st.write(
+                r"Y por la definición de límite, esto significa que $f$ es continua en $a$."
+            )
+
+        with st.expander("6. Regla de L'Hôpital"):
+            st.write(
+                r"La regla de L'Hôpital nos permite resolver límites que presentan indeterminaciones del tipo $\frac{0}{0}$ o $\frac{\infty}{\infty}$."
+            )
+
+            st.write(
+                r"Si $\lim_{x\to a}f(x)=0$ y $\lim_{x\to a}g(x)=0$, o si $\lim_{x\to a}f(x)=\pm\infty$ y $\lim_{x\to a}g(x)=\pm\infty$, "
+                r"entonces:"
+            )
+
+            st.latex(
+                r"\lim_{x\to a}\frac{f(x)}{g(x)}=\lim_{x\to a}\frac{f'(x)}{g'(x)},"
+                r"\quad \text{si el límite del lado derecho existe o es } \pm\infty"
+            )
+
+            st.write(
+                r"La demostración es bastante compleja, por lo que solo vamos a demostrar un caso específico:"
+            )
+
+            st.write(
+                r"Si $f$ y $g$ son derivables en $a$ y $f(a)=g(a)=0$, entonces:"
+            )
+
+            st.latex(
+                r"\lim_{x\to a}\frac{f(x)}{g(x)}=\lim_{x\to a}\frac{f(x)-0}{g(x)-0}=\lim_{x\to a}\frac{f(x)-f(a)}{g(x)-g(a)}"
+            )
+
+            st.latex(
+                r"=\frac{\lim_{x\to a}\frac{f(x)-f(a)}{x-a}}{\lim_{x\to a}\frac{g(x)-g(a)}{x-a}}=\frac{f'(a)}{g'(a)}"
+            )
+            
 
     # PESTAÑA INTEGRALES
     with pestanas[4]:
