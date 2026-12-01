@@ -567,13 +567,44 @@ def ejecutar_apendice():
             )
 
             st.write(
+                "Ejemplo:"
+            )
+
+            st.latex(
+                r"\lim_{x\to 1}\frac{x^2-1}{x-1}=\frac{0}{0}"
+            )
+
+            st.write(
+                r"Factorizando el numerador:"
+            )
+
+            st.latex(
+                r"\lim_{x\to 1}\frac{(x-1)(x+1)}{x-1}=\lim_{x\to 1}(x+1)=2"
+            )
+
+            st.write(
                 r"**2. $\frac{\infty}{\infty}$**"
             )
 
             st.write(
-                r"Para poder resolver esta indeterminación, se puede convertir a una indeterminación del tipo $\frac{0}{0}$, por ejemplo, si"
-                r"tenemos $\frac{\infty}{\infty}$, podemos dividir el numerador y el denominador por la misma cantidad que tiende a infinito,"
-                r"y así obtener una indeterminación del tipo $\frac{0}{0}$."
+                r"Para poder resolver esta indeterminación, se puede convertir a una indeterminación del tipo $\frac{0}{0}$, por ejemplo, si "
+                r"tenemos $\frac{\infty}{\infty}$, podemos dividir el numerador y el denominador por la misma cantidad que tiende a infinito."
+            )
+
+            st.write(
+                "Ejemplo:"
+            )
+
+            st.latex(
+                r"\lim_{x\to \infty}\frac{3x^2+2x}{5x^2+7}=\frac{\infty}{\infty}"
+            )
+
+            st.write(
+                r"Dividiendo el numerador y el denominador por $x^2$:"
+            )
+
+            st.latex(
+                r"\lim_{x\to \infty}\frac{3+\frac{2}{x}}{5+\frac{7}{x^2}}=\frac{3+0}{5+0}=\frac{3}{5}"
             )
 
             st.write(
@@ -581,9 +612,9 @@ def ejecutar_apendice():
             )
 
             st.write(
-                r"Para poder resolver esta indeterminación, se puede convertir a una indeterminación del tipo $\frac{0}{0}$, por ejemplo, si"
-                r"tenemos $0\cdot \infty$, podemos escribirlo como $\frac{0}{\frac{1}{\infty}}$ o $\frac{\infty}{\frac{1}{0}}$, y así obtener"
-                r"una indeterminación del tipo $\frac{0}{0}$."
+                r"Para poder resolver esta indeterminación, se puede convertir a una indeterminación del tipo $\frac{0}{0}$, por ejemplo, si "
+                r"tenemos $0\cdot \infty$, podemos escribirlo como $\frac{0}{\frac{1}{\infty}}$ o $\frac{\infty}{\frac{1}{0}}$, y así obtener "
+                r"una indeterminación del tipo $\frac{0}{0}$ o $\frac{\infty}{\infty}$."
             )
 
             st.write(
@@ -591,9 +622,34 @@ def ejecutar_apendice():
             )
 
             st.write(
-                r"Para poder resolver esta indeterminación, se puede convertir a una indeterminación del tipo $\frac{\infty}{\infty}$, por ejemplo,"
-                r"si tenemos $\infty - \infty$, lo multiplicamos y dividimos por su conjugado, o sea, si tenemos $\infty - \infty$, podemos escribirlo"
+                r"Para poder resolver esta indeterminación, se puede convertir a una indeterminación del tipo $\frac{\infty}{\infty}$, por ejemplo, "
+                r"si tenemos $\infty - \infty$, lo multiplicamos y dividimos por su conjugado, o sea, si tenemos $\infty - \infty$, podemos escribirlo "
                 r"como $\frac{\infty^2 - \infty^2}{\infty + \infty}$ y en este caso, uno de los términos supera al otro."
+            )
+
+            st.write(
+                "Ejemplo:"
+            )
+
+            st.latex(
+                r"\lim_{x\to \infty}\left(\sqrt{x^2+1}-\sqrt{x^2-1}\right)=\infty-\infty"
+            )
+
+            st.write(
+                r"Multiplicando y dividiendo por el conjugado:"
+            )
+
+            st.latex(
+                r"\lim_{x\to \infty}\frac{(\sqrt{x^2+1}-\sqrt{x^2-1})(\sqrt{x^2+1}+\sqrt{x^2-1})}{\sqrt{x^2+1}+\sqrt{x^2-1}}"
+            )
+
+            st.latex(
+                r"\lim_{x\to \infty}\frac{(x^2+1)-(x^2-1)}{\sqrt{x^2+1}+\sqrt{x^2-1}}=\lim_{x\to \infty}\frac{2}{\sqrt{x^2+1}+\sqrt{x^2-1}}=0"
+            )
+
+            st.write(
+                r"**Para el resto de casos, necesitamos usar un método del cual se hablará en la sección de derivadas, llamado regla de L'Hôpital, "
+                r"que nos permite resolver indeterminaciones del tipo $\frac{0}{0}$ y $\frac{\infty}{\infty}$.**"
             )
 
             st.write(
@@ -601,7 +657,7 @@ def ejecutar_apendice():
             )
 
             st.write(
-                r"Para resolver esta indeterminación, se usa el logaritmo natural, ya que $0^0=e^{\ln(0^0)}=e^{0\cdot (-\infty)}$, y así se convierte en"
+                r"Para resolver esta indeterminación, se usa el logaritmo natural, ya que $0^0=e^{\ln(0^0)}=e^{0\cdot (-\infty)}$, y así se convierte en "
                 r"una indeterminación del tipo $0\cdot \infty$."
             )
 
@@ -610,7 +666,7 @@ def ejecutar_apendice():
             )
 
             st.write(
-                r"Para resolver esta indeterminación, se usa el logaritmo natural, ya que $\infty^0=e^{\ln(\infty^0)}=e^{0\cdot \infty}$, y así se"
+                r"Para resolver esta indeterminación, se usa el logaritmo natural, ya que $\infty^0=e^{\ln(\infty^0)}=e^{0\cdot \infty}$, y así se "
                 r"convierte enuna indeterminación del tipo $0\cdot \infty$."
             )
 
@@ -619,7 +675,7 @@ def ejecutar_apendice():
             )
 
             st.write(
-                r"Para resolver esta indeterminación, recordemos que $\lim_{x\to \infty}\left(1+\frac{a}{x}\right)^{bx}=e^{ab}$ por lo que podemos"
+                r"Para resolver esta indeterminación, recordemos que $\lim_{x\to \infty}\left(1+\frac{a}{x}\right)^{bx}=e^{ab}$ por lo que podemos "
                 r"reescribir la expresión a un caso similar."
             )
 
