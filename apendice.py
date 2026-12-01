@@ -51,9 +51,12 @@ def ejecutar_apendice():
 
         ### 3. Integrales
         - Sumas de Riemann
-        - Integral definida
+        - La integral es la inversa de la derivada
         - Teorema fundamental del cálculo
+        - Reglas de integración
+        - Integrales de funciones elementales
         - Integrales impropias
+        - Métodos numéricos de integración
 
         ### 4. Series
         - Sucesiones y sumas parciales
@@ -1141,6 +1144,1048 @@ def ejecutar_apendice():
     # PESTAÑA INTEGRALES
     with pestanas[4]:
         st.subheader("Integrales")
+
+        with st.expander("1. Suma de Riemann"):
+            st.write(
+                r"Así como la derivada es el cambio en un intervalo arbitriamente pequeño, la integral es la suma de los cambios en intervalos arbitrariamente pequeños. "
+                r"La integral de una función $f$ en un intervalo $[a,b]$ se denota como:"
+            )
+
+            st.latex(
+                r"\int_a^b f(x)dx"
+            )
+
+            st.write(
+                r"Y se define como el límite de una suma de Riemann:"
+            )
+
+            st.latex(
+                r"\int_a^b f(x)dx = \lim_{n\to \infty} \sum_{i=1}^n f(x_i)\Delta x"
+            )
+
+            st.write(
+                r"Donde $\Delta x = \frac{b-a}{n}$ y $x_i = a + i\Delta x$."
+            )
+
+            st.write(
+                r"En una función real de variable real, la integral representa el área bajo la curva de la función entre los puntos $a$ y $b$. "
+            )
+
+            st.latex(r"f(x)=x^2,\qquad x\in[0,2]")
+
+            # Definimos la función
+            def f(x):
+                return x**2
+
+            # Intervalo de integración
+            a = 0
+            b = 2
+
+            # Puntos para dibujar la curva
+            x = np.linspace(a, b, 400)
+
+            # Cantidad de rectángulos para cada aproximación
+            n1 = 4
+            n2 = 30
+
+            # Crear las tres gráficas
+            fig, axes = plt.subplots(1, 3, figsize=(16, 5))
+
+            # GRÁFICA 1: APROXIMACIÓN CON POCOS RECTÁNGULOS
+
+            dx1 = (b - a) / n1
+
+            puntos1 = np.linspace(a, b - dx1, n1)
+            alturas1 = f(puntos1)
+
+            suma1 = np.sum(alturas1) * dx1
+
+            axes[0].plot(x, f(x), color="blue", label="f(x) = x²")
+
+            axes[0].bar(
+                puntos1,
+                alturas1,
+                width=dx1,
+                align="edge",
+                alpha=0.3,
+                edgecolor="black",
+                label="Rectángulos"
+            )
+
+            axes[0].set_title(f"Poca precisión (n = {n1})")
+            axes[0].set_xlabel("x")
+            axes[0].set_ylabel("f(x)")
+            axes[0].grid(alpha=0.3)
+            axes[0].legend()
+
+            # GRÁFICA 2: APROXIMACIÓN CON MUCHOS RECTÁNGULOS
+
+            dx2 = (b - a) / n2
+
+            puntos2 = np.linspace(a, b - dx2, n2)
+            alturas2 = f(puntos2)
+
+            suma2 = np.sum(alturas2) * dx2
+
+            axes[1].plot(x, f(x), color="blue", label="f(x) = x²")
+
+            axes[1].bar(
+                puntos2,
+                alturas2,
+                width=dx2,
+                align="edge",
+                alpha=0.3,
+                edgecolor="black",
+                label="Rectángulos"
+            )
+
+            axes[1].set_title(f"Mayor precisión (n = {n2})")
+            axes[1].set_xlabel("x")
+            axes[1].grid(alpha=0.3)
+            axes[1].legend()
+
+            # GRÁFICA 3: INTEGRAL EXACTA
+
+            area_exacta = 8 / 3
+
+            axes[2].plot(x, f(x), color="blue", label="f(x) = x²")
+
+            axes[2].fill_between(
+                x,
+                f(x),
+                0,
+                alpha=0.3,
+                color="skyblue",
+                label="Área bajo la curva"
+            )
+
+            axes[2].set_title("Integral definida")
+            axes[2].set_xlabel("x")
+            axes[2].grid(alpha=0.3)
+            axes[2].legend()
+
+            # AJUSTES FINALES
+
+            for ax in axes:
+                ax.set_xlim(a, b)
+                ax.set_ylim(0, 4.5)
+
+            fig.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
+
+            # COMPARACIÓN DE RESULTADOS
+
+            col1, col2, col3 = st.columns(3)
+
+            col1.metric("4 rectángulos", f"{suma1:.6f}")
+            col2.metric("30 rectángulos", f"{suma2:.6f}")
+            col3.metric("Área exacta", f"{area_exacta:.6f}")
+
+            st.latex(r"\int_0^2 x^2\,dx=\frac{8}{3}")
+
+        with st.expander("2. La integral es la inversa de la derivada"):
+
+            st.write(
+                r"Intuitivamente, si tenemos una función $f:[a,b] \to \mathbb{R}$, y definimos una nueva función $F:[a,b] \to \mathbb{R}$ como, "
+                r"el área bajo la curva de $f$ desde $a$ hasta $x$, entonces el área desde un punto $x$ hasta un punto cercano $x+h$, será:"
+            )
+
+            st.latex(
+                r"F(x+h)-F(x)=\int_x^{x+h}f(t)dt"
+            )
+
+            st.write(
+                "Visualmente:"
+            )
+
+            st.latex(r"f(t)=t^2+1")
+
+            # Función
+            def f(t):
+                return t**2 + 1
+
+            # Intervalo
+            x0 = 1
+            h = 1
+            x1 = x0 + h
+
+            # Puntos para dibujar la función
+            t = np.linspace(0, 3, 400)
+            y = f(t)
+
+            # Altura del rectángulo: máximo de la función en [x, x+h]
+            altura = f(x1)
+
+            # Crear gráfica
+            fig, ax = plt.subplots(figsize=(9, 5))
+
+            # Función
+            ax.plot(t, y, color="blue", linewidth=2, label="f(t) = t² + 1")
+
+            # Área bajo la curva
+            t_area = np.linspace(x0, x1, 200)
+
+            ax.fill_between(
+                t_area,
+                f(t_area),
+                0,
+                color="skyblue",
+                alpha=0.6,
+                label="Área bajo la curva"
+            )
+
+            # Rectángulo que contiene el área
+            ax.bar(
+                x0,
+                altura,
+                width=h,
+                align="edge",
+                color="orange",
+                alpha=0.2,
+                edgecolor="darkorange",
+                linewidth=2,
+                label="Rectángulo contenedor"
+            )
+
+            # Límites del intervalo
+            ax.axvline(x0, color="black", linestyle="--", alpha=0.7)
+            ax.axvline(x1, color="black", linestyle="--", alpha=0.7)
+
+            # Etiquetas
+            ax.text(
+                x0, -0.12, "x",
+                ha="center",
+                va="top",
+                fontsize=12,
+                transform=ax.get_xaxis_transform()
+            )
+
+            ax.text(
+                x1, -0.12, "x+h",
+                ha="center",
+                va="top",
+                fontsize=12,
+                transform=ax.get_xaxis_transform()
+            )
+
+            # Ajustes
+            ax.set_xlim(0, 3)
+            ax.set_ylim(0, 6)
+            ax.set_xlabel("t")
+            ax.set_ylabel("f(t)")
+            ax.set_title("Área bajo la curva contenida en un rectángulo")
+            ax.grid(alpha=0.3)
+            ax.legend()
+
+            ax.tick_params(axis="x", pad=20)
+            fig.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
+
+            # Expresión del área
+            st.markdown("**Área bajo la curva:**")
+            st.latex(r"\int_x^{x+h} f(t)\,dt")
+
+            st.markdown("**Área del rectángulo contenedor:**")
+            st.latex(r"h\cdot f(x+h)")
+
+            st.write(
+                r"Como vemos, el área bajo la curva es aproximadamente igual al área del rectángulo contenedor, "
+            )
+
+            st.latex(
+                r"F(x+h)-F(x)\approx h\cdot f(x+h)"
+            )
+
+            st.latex(
+                r"f(x+h)\approx\frac{F(x+h)-F(x)}{h}"
+            )
+
+            st.write( 
+                r"Y a medida que $h$ tiende a cero, la aproximación se vuelve más precisa. "
+            )
+
+            h_pequeno = 0.3
+            x2 = x0 + h_pequeno
+
+            # SEGUNDA GRÁFICA: INTERVALO MÁS PEQUEÑO
+
+            fig, ax = plt.subplots(figsize=(9, 5))
+
+            ax.plot(t, f(t), color="blue", linewidth=2, label="f(t) = t² + 1")
+
+            # Área bajo la curva
+            t_area_pequena = np.linspace(x0, x2, 200)
+            ax.fill_between(
+                t_area_pequena,
+                f(t_area_pequena),
+                0,
+                color="skyblue",
+                alpha=0.6,
+                label="Área bajo la curva"
+            )
+
+            # Rectángulo contenedor
+            ax.bar(
+                x0,
+                f(x2),
+                width=h_pequeno,
+                align="edge",
+                color="orange",
+                alpha=0.2,
+                edgecolor="darkorange",
+                linewidth=2,
+                label="Rectángulo contenedor"
+            )
+
+            # Límites del intervalo
+            ax.axvline(x0, color="black", linestyle="--", alpha=0.7)
+            ax.axvline(x2, color="black", linestyle="--", alpha=0.7)
+
+            # Etiquetas del eje x
+            ax.set_xticks([0, x0, x2, 3])
+            ax.set_xticklabels(["0", r"$x$", r"$x+h$", "3"])
+
+            ax.set_xlim(0, 3)
+            ax.set_ylim(0, 6)
+            ax.set_xlabel("t")
+            ax.set_ylabel("f(t)")
+            ax.set_title(f"Área bajo la curva con h = {h_pequeno}")
+            ax.grid(alpha=0.3)
+            ax.legend()
+
+            fig.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
+
+            st.write("O sea que:")
+
+            st.latex(
+                r"\lim_{h\to 0} f(x+h) = \lim_{h\to 0} \frac{F(x+h)-F(x)}{h}"
+            )
+
+            st.latex(
+                r"f(x) = F'(x)"
+            )
+
+            st.write(
+                r"Por lo que la derivada de la función $F$ es la función original $f$."
+            )
+
+            st.write(
+                "Pero esto solo fue una demostración intuitiva, la demostración formal se encuentra en el teorema fundamental del cálculo."
+            )
+
+        with st.expander("3. Teorema fundamental del cálculo"):
+
+            st.write(
+                "## Primer teorema fundamental del cálculo"
+            )
+            
+            st.write(
+                r"El primer teorema fundamental del cálculo establece que si $f$ es una función continua en un intervalo $[a,b]$, y definimos la función "
+                r"$F$ como el área bajo la curva de $f$ desde $a$ hasta $x$, entonces $F$ es derivable en $(a,b)$ y su derivada es $f$."
+            )
+
+            st.latex(
+                r"F(x)=\int_a^x f(t)dt \implies F'(x)=f(x)"
+            )
+
+            st.write(
+                "**Demostración:**"
+            )
+
+            st.write(
+                r"Sea $F(x)=\int_a^x f(t)dt$. Para demostrar que $F$ es derivable en $(a,b)$, consideremos el límite del cociente incremental:"
+            )
+
+            st.latex(
+                r"\lim_{h\to 0}\frac{F(x+h)-F(x)}{h}=\lim_{h\to 0}\frac{\int_a^{x+h} f(t)dt - \int_a^x f(t)dt}{h}"
+            )
+
+            st.latex(
+                r"=\lim_{h\to 0}\frac{\int_x^{x+h} f(t)dt}{h}"
+            )
+
+            st.write(
+                r"Como $f$ es continua en $[x,x+h]$, por el teorema del valor medio para integrales, existe un punto $c\in[x,x+h]$ tal que:"
+            )
+
+            st.latex(
+                r"\int_x^{x+h} f(t)dt = f(c)\cdot h"
+            )
+
+            st.latex(
+                r"\lim_{h\to 0}\frac{\int_x^{x+h} f(t)dt}{h} = \lim_{h\to 0}\frac{f(c)\cdot h}{h} = \lim_{h\to 0} f(c)"
+            )
+
+            st.write(
+                r"Y como $c\in[x,x+h]$ y $h\to 0$, entonces $c\to x$, por lo que:"
+            )
+
+            st.latex(
+                r"\lim_{h\to 0} f(c) = f(x)"
+            )
+
+            st.write(
+                r"Esto significa que la integral definida de una función continua puede ser calculada usando su antiderivada."
+            )
+
+            st.write(
+                "## Segundo teorema fundamental del cálculo"
+            )
+
+            st.write(
+                r"El segundo teorema fundamental del cálculo establece que si $f$ es una función continua en un intervalo $[a,b]$, y $F$ es una antiderivada de $f$, "
+                r"entonces la integral definida de $f$ desde $a$ hasta $b$ puede ser calculada usando $F$."
+            )
+
+            st.latex(
+                r"\int_a^b f(x)dx = F(b)-F(a)"
+            )
+
+            st.write(
+                "**Demostración:**"
+            )
+
+            st.write(
+                r"Sea $F$ una antiderivada de $f$, es decir, $F'(x)=f(x)$. Por el primer teorema fundamental del cálculo, Y sea G que cumple que: "
+            )
+
+            st.latex(
+                r"G(x)=\int_a^x f(t)dt"
+            )
+
+            st.write(
+                r"Entonces $G$ y $F$ difieren en una constante, es decir, $F(x) = G(x) + C$. "
+                r"Evaluando:"
+            )
+
+            st.write(
+                r"Si $x=a$:"
+            )
+
+            st.latex(
+                r"F(a) = G(a) + C \implies F(a) = \int_a^a f(t)dt + C = 0 + C = C \implies C = F(a)"
+            )
+
+            st.write(
+                r"Si $x=b$:"
+            )
+
+            st.latex(
+                r"F(b) = G(b) + C \implies F(b) = \int_a^b f(t)dt + C \implies \int_a^b f(t)dt = F(b) - C = F(b) - F(a)"
+            )
+
+            st.latex(
+                r"\int_a^b f(x)dx = F(b)-F(a)"
+            )
+
+        with st.expander("4. Reglas de integración"):
+
+            st.write(
+                r"Las siguientes reglas, se deducen de que la integral es la operación inversa de la derivada. Si $f$ y $g$ son funciones integrables, entonces:"
+            )
+
+            st.latex(
+                r"\int (f+g)dx = \int f dx + \int g dx"
+            )
+
+            st.latex(
+                r"\int (f-g)dx = \int f dx - \int g dx"
+            )
+
+            st.latex(
+                r"\int c\cdot f dx = c\cdot \int f dx,\quad c\in \mathbb{R}"
+            )
+
+            st.write(
+                r"Si $f$ es integrable y $g$ es derivable, entonces la composición $f\circ g$ es integrable y se cumple la regla de sustitución:"
+            )
+
+            st.latex(
+                r"\int f(g(x))g'(x)dx = \int f(u)du,\quad u=g(x)"
+            )
+
+            st.write(
+                "En una integral definida, la regla de sustitución se expresa como:"
+            )
+
+            st.latex(
+                r"\int_a^b f(g(x))g'(x)dx = \int_{g(a)}^{g(b)} f(u)du,\quad u=g(x)"
+            )
+
+            st.write(
+                r"Si $f$ y $g$ son funciones integrables, entonces se cumple la regla de integración por partes:"
+            )
+
+            st.latex(
+                r"\int f(x)g'(x)dx = f(x)g(x) - \int f'(x)g(x)dx"
+            )
+
+        with st.expander("5. Integrales de funciones elementales"):
+
+            st.write(
+                r"Las siguientes operaciones, se deducen de que la integral es la operación inversa de la derivada y las reglas de integración:"
+            )
+
+            st.latex(
+                r"\int x^n dx = \frac{x^{n+1}}{n+1} + C,\quad n\neq -1"
+            )
+
+            st.latex(
+                r"\int x^{-1} dx = \ln|x| + C"
+            )
+
+            st.latex(
+                r"\int \sin(x) dx = -\cos(x) + C"
+            )
+
+            st.latex(
+                r"\int \cos(x) dx = \sin(x) + C"
+            )
+
+            st.latex(
+                r"\int \tan(x) dx = -\ln|\cos(x)| + C"
+            )
+
+            st.latex(
+                r"\int \cot(x) dx = \ln|\sin(x)| + C"
+            )
+
+            st.latex(
+                r"\int \sec(x) dx = \ln|\sec(x)+\tan(x)| + C"
+            )
+
+            st.latex(
+                r"\int \csc(x) dx = -\ln|\csc(x)+\cot(x)| + C"
+            )
+
+            st.latex(
+                r"\int e^x dx = e^x + C"
+            )
+
+            st.latex(
+                r"\int a^x dx = \frac{a^x}{\ln(a)} + C,\quad a>0,\ a\neq 1"
+            )
+
+            st.latex(
+                r"\int \ln(x) dx = x(\ln(x)-1) + C,\quad x>0"
+            )
+
+        with st.expander("6. Integrales impropias"):
+
+            st.write(
+                r"Una integral impropia es una integral en la que el intervalo de integración es infinito o la función a integrar tiene una discontinuidad en el intervalo de integración."
+            )
+
+            st.write(
+                r"Por ejemplo, la integral:"
+            )
+
+            st.latex(
+                r"\int_1^{\infty} \frac{1}{x^2} dx"
+            )
+
+            st.write(
+                r"Es una integral impropia porque el intervalo de integración es infinito. Para calcularla, se toma el límite:"
+            )
+
+            st.latex(
+                r"\int_1^{\infty} \frac{1}{x^2} dx = \lim_{b\to\infty} \int_1^b \frac{1}{x^2} dx"
+            )
+
+            st.latex(
+                r"= \lim_{b\to\infty} \left[-\frac{1}{x}\right]_1^b = \lim_{b\to\infty} \left(-\frac{1}{b} + 1\right) = 1"
+            )
+
+            st.write(
+                r"Por lo que la integral impropia converge a 1."
+            )
+
+            st.write(
+                r"Otro ejemplo de integral impropia es:"
+            )
+
+            st.latex(
+                r"\int_0^1 \frac{1}{\sqrt{x}} dx"
+            )
+
+            st.write(
+                r"Es una integral impropia porque la función a integrar tiene una discontinuidad en el intervalo de integración, ya que $\frac{1}{\sqrt{x}}$ no está definida en $x=0$. "
+                r"Para calcularla, se toma el límite:"
+            )
+
+            st.latex(
+                r"\int_0^1 \frac{1}{\sqrt{x}} dx = \lim_{a\to 0^+} \int_a^1 \frac{1}{\sqrt{x}} dx"
+            )
+
+            st.latex(
+                r"= \lim_{a\to 0^+} \left[2\sqrt{x}\right]_a^1 = \lim_{a\to 0^+} (2 - 2\sqrt{a}) = 2"
+            )
+
+            st.write(
+                r"Por lo que la integral impropia converge a 2."
+            )
+
+            st.write(
+                r"Sin embargo, no todas las integrales impropias convergen. Por ejemplo, la integral:"
+            )
+
+            st.latex(
+                r"\int_0^1 \frac{1}{x} dx"
+            )
+
+            st.write(
+                r"Es una integral impropia porque la función a integrar tiene una discontinuidad en el intervalo de integración, ya que $\frac{1}{x}$ no está definida en $x=0$. "
+                r"Para calcularla, se toma el límite:"
+            )
+
+            st.latex(
+                r"\int_0^1 \frac{1}{x} dx = \lim_{a\to 0^+} \int_a^1 \frac{1}{x} dx"
+            )
+
+            st.latex(
+                r"= \lim_{a\to 0^+} \left[\ln|x|\right]_a^1 = \lim_{a\to 0^+} (0 - \ln(a)) = \infty"
+            )
+
+            st.write(
+                r"Por lo que la integral impropia diverge."
+            )
+
+            st.write(
+                r"Hay casos en que las discontinuidades no están en los límites de integración, y hay que considerar el límite desde ambos lados, por ejemplo:"
+            )
+
+            st.latex(
+                r"\int_{-2}^1 \frac{1}{x^2} dx"
+            )
+
+            st.write(
+                r"Es una integral impropia porque la función a integrar tiene una discontinuidad en el intervalo de integración, ya que $\frac{1}{x^2}$ no está definida en $x=0$. "
+            )
+
+            st.write(
+                "Si intentamos calcularla directamente, obtenemos:"
+            )
+
+            st.latex(
+                r"\int_{-2}^1 \frac{1}{x^2} dx = \left[-\frac{1}{x}\right]_{-2}^1 = -1 - \frac{1}{2} = -\frac{3}{2}"
+            )
+
+            st.write(
+                r"Cosa que no tiene sentido, ya que la integral de una función positiva no puede ser negativa. Por lo que para calcularla, "
+                r"se toma el límite desde ambos lados:"
+            )
+
+            st.latex(
+                r"\int_{-2}^1 \frac{1}{x^2} dx = \lim_{a\to 0^-} \int_{-2}^a \frac{1}{x^2} dx + \lim_{b\to 0^+} \int_b^1 \frac{1}{x^2} dx"
+            )
+
+            st.latex(
+                r"= \lim_{a\to 0^-} \left[-\frac{1}{x}\right]_{-2}^a + \lim_{b\to 0^+} \left[-\frac{1}{x}\right]_b^1"
+            )
+
+            st.latex(
+                r"= \lim_{a\to 0^-} \left(-\frac{1}{a} + \frac{1}{2}\right) + \lim_{b\to 0^+} \left(-1 + \frac{1}{b}\right) = \infty + \infty = \infty"
+            )
+
+            st.write(
+                r"Por lo que la integral impropia diverge."
+            )
+
+        with st.expander("7. Métodos numéricos de integración"):
+
+            st.write(
+                r"Existen varios métodos numéricos para aproximar el valor de una integral definida en caso esta sea muy complicada"
+                r", entre ellos se encuentran:"
+            )
+
+            st.write(
+                r"# 1. Suma de Riemann izquierda y derecha"
+            )
+
+            st.write(
+                r"Para aproximar la integral definida de una función $f$ en un intervalo $[a,b]$, se puede dividir el intervalo en $n$ "
+                r"subintervalos de igual longitud $\Delta x = \frac{b-a}{n}$, y luego sumar las áreas de los rectángulos formados por la función "
+                r"en los extremos izquierdo o derecho de cada subintervalo."
+            )
+
+            st.write(
+                r"Para la suma de Riemann izquierda, se toma el valor de la función en el extremo izquierdo de cada subintervalo, mientras que para"
+                r" la suma de Riemann derecha, se toma el valor de la función en el extremo derecho."
+            )
+
+            st.write(
+                r"Si $x_i = a + i\Delta x$ para $i=0,1,\ldots,n$, entonces la suma de Riemann izquierda se expresa como:"
+            )
+
+            st.latex(
+                r"\sum_{i=0}^{n-1} f(x_i) \Delta x"
+            )
+
+            st.write(
+                r"Y la suma de Riemann derecha se expresa como:"
+            )
+
+            st.latex(
+                r"\sum_{i=1}^{n} f(x_i) \Delta x"
+            )
+
+            st.write(
+                "**Ejemplo:**"
+            )
+
+            st.write(
+                "Calculemos la integral:"
+            )
+
+            st.latex(
+                r"\int_0^{3\pi} \frac{x\cos(x)}{\ln(x+1)} dx"
+            )
+
+            # Número de rectángulos
+            n = 30
+
+            st.write(
+                r"Usemos la suma de Riemann con " + str(n) + " particiones:"
+            )
+
+            # Definición de la función
+            def f(x):
+                x = np.asarray(x, dtype=float)
+                resultado = np.ones_like(x)
+
+                mascara = x != 0
+                resultado[mascara] = (
+                    x[mascara] * np.cos(x[mascara]) / np.log1p(x[mascara])
+                )
+
+                return resultado
+
+            # Intervalo de integración
+            a = 0
+            b = 3 * np.pi
+
+            # Partición del intervalo
+            dx = (b - a) / n
+            puntos = np.linspace(a, b, n + 1)
+
+            # Valores de la función
+            x = np.linspace(a, b, 1000)
+            y = f(x)
+
+            # Alturas para las sumas izquierda y derecha
+            alturas_izquierda = f(puntos[:-1])
+            alturas_derecha = f(puntos[1:])
+
+            # Cálculo de las sumas
+            suma_izquierda = np.sum(alturas_izquierda) * dx
+            suma_derecha = np.sum(alturas_derecha) * dx
+
+
+            # GRÁFICA 1: SUMA DE RIEMANN IZQUIERDA
+
+            fig, ax = plt.subplots(figsize=(10, 5))
+
+            ax.plot(x, y, color="blue", linewidth=2, label="f(x)")
+
+            ax.bar(
+                puntos[:-1],
+                alturas_izquierda,
+                width=dx,
+                align="edge",
+                alpha=0.3,
+                edgecolor="black",
+                color="skyblue",
+                label="Rectángulos izquierdos"
+            )
+
+            ax.axhline(0, color="black", linewidth=0.8)
+
+            ax.set_xlim(a, b)
+            ax.set_xlabel("x")
+            ax.set_ylabel("f(x)")
+            ax.set_title("Suma de Riemann izquierda")
+            ax.grid(alpha=0.3)
+            ax.legend()
+
+            fig.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
+
+            st.metric("Aproximación izquierda", f"{suma_izquierda:.8f}")
+
+
+            # GRÁFICA 2: SUMA DE RIEMANN DERECHA
+
+            fig, ax = plt.subplots(figsize=(10, 5))
+
+            ax.plot(x, y, color="blue", linewidth=2, label="f(x)")
+
+            ax.bar(
+                puntos[:-1],
+                alturas_derecha,
+                width=dx,
+                align="edge",
+                alpha=0.3,
+                edgecolor="black",
+                color="orange",
+                label="Rectángulos derechos"
+            )
+
+            ax.axhline(0, color="black", linewidth=0.8)
+
+            ax.set_xlim(a, b)
+            ax.set_xlabel("x")
+            ax.set_ylabel("f(x)")
+            ax.set_title("Suma de Riemann derecha")
+            ax.grid(alpha=0.3)
+            ax.legend()
+
+            fig.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
+
+            st.metric("Aproximación derecha", f"{suma_derecha:.8f}")
+
+
+            st.write(
+                r"# 2. Método del trapecio"
+            )
+
+            st.write(
+                r"Este método consiste en aproximar el área con trapecios en lugar de rectángulos, igual para una función $f$ en un intervalo $[a,b]$ "
+                r"dividimos el intervalo en $n$ subintervalos de igual longitud $\Delta x = \frac{b-a}{n}$ o sea $x_i = a + i\Delta x$ para $i=0,1,\ldots,n$"
+                r", cuyas áreas de los trapecios formados será:"
+            )
+
+            st.latex(
+                r"Area = \left(\frac{x_i+x_{i+1}}{2}\right)\Delta x"
+            )
+
+            st.write(
+                "A la hora de sumarlos, se sumarán 2 veces todos los valores excepto el primero y último, por lo que la suma expresa como:"
+            )
+
+            st.latex(
+                r"\left(f(x_0) + 2\sum_{i=1}^{n-1} f(x_i) + f(x_n)\right) \frac{\Delta x}{2}"
+            )
+
+            st.write(
+                "**Ejemplo:**"
+            )
+
+            st.write(
+                "Calculemos la integral:"
+            )
+
+            st.latex(
+                r"\int_0^{3\pi} \frac{x\cos(x)}{\ln(x+1)} dx"
+            )
+
+            st.write(
+                r"Usemos el método del trapecio con " + str(n) + " particiones:"
+            )
+
+            # MÉTODO DEL TRAPECIO
+
+            # Partición del intervalo
+            dx = (b - a) / n
+            puntos = np.linspace(a, b, n + 1)
+
+            # Evaluación de la función en los extremos
+            alturas = f(puntos)
+
+            # Cálculo de la aproximación
+            suma_trapecios = (dx / 2) * (
+                alturas[0]
+                + 2 * np.sum(alturas[1:-1])
+                + alturas[-1]
+            )
+
+            # Gráfica
+            fig, ax = plt.subplots(figsize=(10, 5))
+
+            ax.plot(x, y, color="blue", linewidth=2, label="f(x)")
+
+            # Dibujar los trapecios
+            for i in range(n):
+                ax.fill(
+                    [puntos[i], puntos[i], puntos[i+1], puntos[i+1]],
+                    [0, alturas[i], alturas[i+1], 0],
+                    color="skyblue",
+                    alpha=0.3,
+                    edgecolor="black"
+                )
+
+            # Dibujar los segmentos que unen los extremos
+            ax.plot(
+                puntos,
+                alturas,
+                color="darkorange",
+                marker="o",
+                markersize=3,
+                linewidth=1.5,
+                label="Aproximación lineal"
+            )
+
+            ax.axhline(0, color="black", linewidth=0.8)
+
+            ax.set_xlim(a, b)
+            ax.set_xlabel("x")
+            ax.set_ylabel("f(x)")
+            ax.set_title("Método del trapecio")
+            ax.grid(alpha=0.3)
+            ax.legend()
+
+            fig.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
+
+            # Mostrar resultado
+            st.metric(
+                "Aproximación por el método del trapecio",
+                f"{suma_trapecios:.8f}"
+            )
+
+            st.write(
+                r"# 3. Método de Simpson"
+            )
+
+            st.write(
+                r"Este método se aprovecha de lo fácil que es integrar funciones parabólicas, por lo que primero si tenemos la función $f$ en un intervalo $[a,b]$ "
+                r"dividimos el intervalo en $n$ subintervalos de igual longitud $\Delta x = \frac{b-a}{n}$ o sea $x_i = a + i\Delta x$ para $i=0,1,\ldots,n$, "
+                r"y en este caso $n$ debe ser par."
+            )
+
+            st.write(
+                r"Para cada trio de puntos $x_{i-1}, x_i, x_{i+1}$ hay que interpolar una función cuadrática, esta sería:"
+            )
+
+            st.latex(
+                r"P_i(x) = f(x_{i-1})\frac{(x-x_i)(x-x_{i+1})}{(x_{i-1}-x_i)(x_{i-1}-x_{i+1})} + f(x_i)\frac{(x-x_{i-1})(x-x_{i+1})}{(x_i-x_{i-1})(x_i-x_{i+1})} + f(x_{i+1})\frac{(x-x_{i-1})(x-x_i)}{(x_{i+1}-x_{i-1})(x_{i+1}-x_i)}"
+            )
+
+            st.write(
+                r"$P_i$ es una función cuadrática que pasa por los puntos $x_{i-1}, x_i, x_{i+1}$, por lo que es fácil de integrar:"
+            )
+
+            st.latex(
+                r"\int_{x_{i-1}}^{x_{i+1}} P_i(x)dx = \frac{x_{i+1}-x_{i-1}}{6}[f(x_{i-1} + 4f(x_i) + f(x_{i+1}))]"
+            )
+
+            st.write(
+                r"Por lo que la suma de los $P_i(x)$ será la aproximación de la integral:"
+            )
+
+            st.latex(
+                r"\int_a^b f(x)\,dx \approx \frac{\Delta x}{3}\left[f(x_0) + 4\sum_{k=1}^{n/2} f(x_{2k-1}) + 2\sum_{k=1}^{n/2} f(x_{2k}) + f(x_n)\right]"
+            )
+
+            st.write(
+                "**Ejemplo:**"
+            )
+
+            st.write(
+                "Calculemos la integral:"
+            )
+
+            st.latex(
+                r"\int_0^{3\pi} \frac{x\cos(x)}{\ln(x+1)} dx"
+            )
+
+            st.write(
+                r"Usemos el método des Simpson con " + str(n) + " particiones:"
+            )
+
+            # Partición del intervalo
+            dx = (b - a) / n
+            puntos = np.linspace(a, b, n + 1)
+
+            # Evaluación de la función
+            alturas = f(puntos)
+
+            # Suma de los términos impares
+            suma_impares = np.sum(alturas[1:-1:2])
+
+            # Suma de los términos pares
+            suma_pares = np.sum(alturas[2:-1:2])
+
+            # Aproximación mediante Simpson
+            suma_simpson = (dx / 3) * (
+                alturas[0]
+                + 4 * suma_impares
+                + 2 * suma_pares
+                + alturas[-1]
+            )
+
+            # Gráfica
+            fig, ax = plt.subplots(figsize=(10, 5))
+
+            ax.plot(
+                x, y,
+                color="blue",
+                linewidth=2,
+                label="f(x)"
+            )
+
+            # Dibujar las parábolas interpolantes por pares
+            for i in range(0, n, 2):
+                xp = puntos[i:i+3]
+                yp = alturas[i:i+3]
+
+                # Polinomio interpolante de grado 2
+                coeficientes = np.polyfit(xp, yp, 2)
+                polinomio = np.poly1d(coeficientes)
+
+                xx = np.linspace(xp[0], xp[-1], 100)
+
+                ax.plot(
+                    xx,
+                    polinomio(xx),
+                    color="darkorange",
+                    linewidth=1.5
+                )
+
+                ax.fill_between(
+                    xx,
+                    polinomio(xx),
+                    0,
+                    alpha=0.2,
+                    color="orange",
+                    edgecolor="black"
+                )
+
+            # Puntos utilizados
+            ax.scatter(
+                puntos,
+                alturas,
+                color="red",
+                s=15,
+                zorder=3,
+                label="Puntos de interpolación"
+            )
+
+            ax.axhline(0, color="black", linewidth=0.8)
+
+            ax.set_xlim(a, b)
+            ax.set_xlabel("x")
+            ax.set_ylabel("f(x)")
+            ax.set_title("Método de Simpson 1/3")
+            ax.grid(alpha=0.3)
+            ax.legend()
+
+            fig.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
+
+            # Mostrar resultado
+            st.metric(
+                "Aproximación por el método de Simpson",
+                f"{suma_simpson:.8f}"
+            )
 
     # PESTAÑA SERIES
     with pestanas[5]:
