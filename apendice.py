@@ -60,8 +60,8 @@ def ejecutar_apendice():
 
         ### 4. Series
         - Sucesiones y sumas parciales
-        - Series convergentes y divergentes
-        - Series geométricas
+        - Series convergentes, divergentes y absolutamente convergentes
+        - Series conocidas
         - Criterios de convergencia
         """)
 
@@ -150,8 +150,6 @@ def ejecutar_apendice():
             st.latex(
                 r"\left(\left< 5-\frac{1}{2},5+\frac{1}{2} \right>-\{5\}\right)\cap ([3,4] \cup \{5\})=\emptyset"
             )
-
-
 
     # PESTAÑA LÍMITES
     with pestanas[2]:
@@ -541,6 +539,156 @@ def ejecutar_apendice():
                 r"\lim_{x\to 0}\frac{\sin(x)}{x}=1"
             )
 
+            with st.expander("Demostración:"):
+                st.write(
+                    "Si graficamos el círculo de radio 1:"
+                )
+
+                # Crear dos columnas: deslizador a la izquierda y gráfica a la derecha
+                col_control, col_grafica = st.columns([1, 4])
+
+                # Ángulo en grados
+                with col_control:
+                    angulo_grados = st.slider(
+                        "Ángulo x (grados)",
+                        min_value=-70,
+                        max_value=70,
+                        value=45,
+                        step=1,
+                        key="angulo_circulo"
+                    )
+
+                # Convertir a radianes
+                angulo = np.radians(angulo_grados)
+
+                # Coordenadas del punto sobre el círculo
+                coseno = np.cos(angulo)
+                seno = np.sin(angulo)
+                tangente = np.tan(angulo)
+
+                # Crear figura
+                fig = plt.figure(figsize=(4, 4), dpi=100)
+                ax = fig.add_axes([0.12, 0.12, 0.76, 0.76])
+
+                # Círculo unitario
+                theta = np.linspace(0, 2*np.pi, 400)
+
+                ax.plot(
+                    np.cos(theta),
+                    np.sin(theta),
+                    color="blue",
+                    linewidth=2
+                )
+
+                # Ejes coordenados
+                ax.axhline(0, color="black", linewidth=1)
+                ax.axvline(0, color="black", linewidth=1)
+
+                # Radio que forma el ángulo
+                ax.plot(
+                    [0, coseno],
+                    [0, seno],
+                    color="blue",
+                    linewidth=2,
+                    label="Radio"
+                )
+
+                # Arco correspondiente al ángulo
+                theta_arco = np.linspace(0, angulo, 100)
+
+                ax.plot(
+                    0.25*np.cos(theta_arco),
+                    0.25*np.sin(theta_arco),
+                    color="purple",
+                    linewidth=2
+                )
+
+                # Etiqueta del ángulo
+                ax.text(
+                    0.32*np.cos(angulo/2),
+                    0.32*np.sin(angulo/2),
+                    "x",
+                    color="purple",
+                    fontsize=14
+                )
+
+                # Segmento que representa el seno
+                ax.plot(
+                    [coseno, coseno],
+                    [0, seno],
+                    color="green",
+                    linewidth=3,
+                    label="sen(x)"
+                )
+
+                # Recta tangente al círculo en (1,0)
+                ax.axvline(
+                    1,
+                    color="gray",
+                    linestyle="--",
+                    linewidth=1.5,
+                    label="Recta tangente"
+                )
+
+                # Segmento que representa la tangente
+                ax.plot(
+                    [1, 1],
+                    [0, tangente],
+                    color="red",
+                    linewidth=3,
+                    label="tan(x)"
+                )
+
+                # Recta que une el origen con el punto de la tangente
+                ax.plot(
+                    [0, 1],
+                    [0, tangente],
+                    color="red",
+                    linestyle=":",
+                    alpha=0.6
+                )
+
+                # Etiquetas
+                ax.text(coseno + 0.05, seno, r"$(\cos x,\sin x)$", fontsize=5)
+                ax.text(coseno + 0.05, seno/2, r"$\sin(x)$", color="green", fontsize=6)
+                ax.text(1.05, tangente/2, r"$\tan(x)$", color="red", fontsize=6)
+                ax.text(-0.12, -0.12, "O", fontsize=11)
+                ax.text(1.02, -0.12, "1", fontsize=11)
+
+                # Configuración de los ejes
+                ax.set_xlim(-1.4, 1.7)
+                ax.set_ylim(-2.9, 2.9)
+                ax.set_aspect("equal")
+                ax.set_xlabel("x")
+                ax.set_ylabel("y")
+                ax.grid(alpha=0.3)
+                ax.legend(fontsize=6, loc="upper left")
+
+                ax.set_xlim(-1.7, 1.7)
+                ax.set_ylim(-2.9, 2.9)
+
+                ax.set_aspect("equal", adjustable="box")
+                ax.set_autoscale_on(False)
+
+                ax.set_xlabel("x")
+                ax.set_ylabel("y")
+                ax.grid(alpha=0.3)
+                ax.legend(fontsize=6, loc="upper left")
+
+                # Mostrar gráfica en la columna derecha
+                with col_grafica:
+                    st.pyplot(fig, use_container_width=False, clear_figure=False)
+
+                plt.close(fig)
+
+                # Valores numéricos
+                col1, col2, col3 = st.columns(3)
+
+                col1.metric("sen(x)", f"{seno:.4f}")
+                col2.metric("cos(x)", f"{coseno:.4f}")
+                col3.metric("tan(x)", f"{tangente:.4f}")
+
+
             st.latex(
                 r"\lim_{x\to 0}\frac{1 - \cos(x)}{x}=0"
             )
@@ -794,7 +942,7 @@ def ejecutar_apendice():
                 ax1.grid(True, alpha=0.3)
                 ax1.legend()
 
-                st.pyplot(fig1)
+                st.pyplot(fig1, use_container_width=False)
                 plt.close(fig1)
 
             # GRÁFICA 2: TANGENTE
@@ -815,7 +963,7 @@ def ejecutar_apendice():
                 ax2.grid(True, alpha=0.3)
                 ax2.legend()
 
-                st.pyplot(fig2)
+                st.pyplot(fig2, use_container_width=False)
                 plt.close(fig2)
 
             st.write(
@@ -876,7 +1024,7 @@ def ejecutar_apendice():
                 ax.grid(True, alpha=0.3)
                 ax.legend()
 
-                st.pyplot(fig)
+                st.pyplot(fig, use_container_width=False)
                 plt.close(fig)
 
                 st.write(datos["descripcion"])
@@ -898,6 +1046,9 @@ def ejecutar_apendice():
                 r"(f\cdot g)'=f'\cdot g+f\cdot g'"
             )
 
+            with st.expander("Demostración"):
+                pass
+
             st.latex(
                 r"\left(\frac{f}{g}\right)'=\frac{f'\cdot g-f\cdot g'}{g^2},\quad g\neq 0"
             )
@@ -912,6 +1063,14 @@ def ejecutar_apendice():
 
             st.latex(
                 r"(f\circ g)'(x)=f'(g(x))\cdot g'(x)"
+            )
+
+            st.write(
+                r"Si $f$ es derivable e invertible, entonces:"
+            )
+
+            st.latex(
+                r"(f^{-1}(x))'=\frac{1}{f'(f^{-1}(x))},\quad f'(f^{-1}(x))\neq 0"
             )
 
         with st.expander("4. Derivadas de funciones elementales"):
@@ -1271,7 +1430,7 @@ def ejecutar_apendice():
                 ax.set_ylim(0, 4.5)
 
             fig.tight_layout()
-            st.pyplot(fig)
+            st.pyplot(fig, use_container_width=False)
             plt.close(fig)
 
             # COMPARACIÓN DE RESULTADOS
@@ -1380,7 +1539,7 @@ def ejecutar_apendice():
 
             ax.tick_params(axis="x", pad=20)
             fig.tight_layout()
-            st.pyplot(fig)
+            st.pyplot(fig, use_container_width=False)
             plt.close(fig)
 
             # Expresión del área
@@ -1456,7 +1615,7 @@ def ejecutar_apendice():
             ax.legend()
 
             fig.tight_layout()
-            st.pyplot(fig)
+            st.pyplot(fig, use_container_width=False)
             plt.close(fig)
 
             st.write("O sea que:")
@@ -1912,7 +2071,7 @@ def ejecutar_apendice():
             ax.legend()
 
             fig.tight_layout()
-            st.pyplot(fig)
+            st.pyplot(fig, use_container_width=False)
             plt.close(fig)
 
             st.metric("Aproximación izquierda", f"{suma_izquierda:.8f}")
@@ -1945,7 +2104,7 @@ def ejecutar_apendice():
             ax.legend()
 
             fig.tight_layout()
-            st.pyplot(fig)
+            st.pyplot(fig, use_container_width=False)
             plt.close(fig)
 
             st.metric("Aproximación derecha", f"{suma_derecha:.8f}")
@@ -2041,7 +2200,7 @@ def ejecutar_apendice():
             ax.legend()
 
             fig.tight_layout()
-            st.pyplot(fig)
+            st.pyplot(fig, use_container_width=False)
             plt.close(fig)
 
             # Mostrar resultado
@@ -2178,7 +2337,7 @@ def ejecutar_apendice():
             ax.legend()
 
             fig.tight_layout()
-            st.pyplot(fig)
+            st.pyplot(fig, use_container_width=False)
             plt.close(fig)
 
             # Mostrar resultado
@@ -2190,3 +2349,335 @@ def ejecutar_apendice():
     # PESTAÑA SERIES
     with pestanas[5]:
         st.subheader("Series")
+
+        with st.expander("1. Sucesiones y sumas parciales"):
+
+            st.write(
+                "Una serie es una suma de infinitos términos:"
+            )
+
+            st.latex(
+                r"S = \sum_{n=0}^{\infty} a_n = a_0 + a_1 + a_2 + \dots"
+            )
+
+            st.write(
+                "Esto no lo podemos sumar de la misma forma que una suma finita, para esto definimos las sumas parciales:"
+            )
+
+            st.latex(
+                r"S_n = \sum_{k=0}^{n} a_k"
+            )
+
+            st.write(
+                "Por lo que la suma infinita es el límite de las sumas parciales"
+            )
+
+            st.latex(
+                r"S = \lim_{n\to\infty} S_n"
+            )
+
+            st.write(
+                r"Por lo que se dice que el límite de la suma converge si el límite existe y es finito, sino, se dice que diverge."
+            )
+
+            st.write(
+                r"Una condición necesaria, pero no suficiente para que una suma $\sum_{n=0}^{\infty}a_n$ converja es:"
+            )
+
+            st.latex(
+                r"\lim_{n\to\infty}a_n = 0"
+            )
+
+            st.write(
+                "Por ejemplo, la suma"
+            )
+
+            st.latex(
+                r"\sum_{n=1}^{\infty} \frac{n}{n+1}"
+            )
+
+            st.write(
+                r"diverge, porque el límite de los elementos es $1$, otro ejemplo, en la suma:"
+            )
+
+            st.latex(
+                r"\sum_{n=1}^{\infty} \frac{1}{n}"
+            )
+
+            st.write(
+                r"Pese a que los elementos tienden a $0$, la suma diverge."
+            )
+
+        with st.expander("2. Series convergentes, divergentes y absolutamente convergentes"):
+
+            st.write(
+                r"La una serie $\sum_{n=0}^{\infty} a_n$ es convergente si:"
+            )
+
+            st.latex(
+                r"\forall \varepsilon>0, \exists N\in\mathbb{N} : \left| \sum_{n=N}^{\infty} a_n \right| < \varepsilon"
+            )
+
+            st.write(
+                r"Sean las series $\sum_{n=0}^{\infty} a_n = M$ y $\sum_{n=0}^{\infty} b_n = N$ convergentes, estas cumplen las siguientes propiedades:"
+            )
+
+            st.latex(
+                r"\sum_{n=0}^{\infty} a_n \pm \sum_{n=0}^{\infty} b_n = \sum_{n=0}^{\infty} (a_n \pm b_n) = M \pm N"
+            )
+
+            st.latex(
+                r"c\in\mathbb{R}: c\sum_{n=0}^{\infty} a_n = \sum_{n=0}^{\infty} ca_n = cM"
+            )
+
+            st.write(
+                r"Ahora, se dice que la suma $\sum_{n=0}^{\infty}a_n$ es absolutamente convergente si la suma"
+            )
+
+            st.latex(
+                r"\sum_{n=0}^{\infty}|a_n|"
+            )
+
+            st.write(
+                "converge."
+            )
+
+            st.write(
+                r"Es evidente que una suma absolutamente convergente es convergente, si la suma $\sum_{n=0}^{\infty}|a_n|$ es convergente, entonces:"
+            )
+
+            st.latex(
+                r"\forall \varepsilon>0, \exists N\in\mathbb{N} : \left| \sum_{n=N}^{\infty} |a_n| \right| = \sum_{n=N}^{\infty} |a_n| < \varepsilon"
+            )
+
+            st.write(
+                "Por desigualdad triangular:"
+            )
+
+            st.latex(
+                r"\left| \sum_{n=N}^{\infty}a_n \right| \leq \sum_{n=N}^{\infty}|a_n| < \varepsilon"
+            )
+
+            st.latex(
+                r"\left| \sum_{n=N}^{\infty}a_n \right| < \varepsilon"
+            )
+
+            st.write(
+                "Por lo que la convergencia queda demostrada."
+            )
+
+            st.write(
+                r"Este tipo de sumas tienen otras propiedades adicionales, sean $\sum_{n=0}^{\infty} a_n = M$ y $\sum_{n=0}^{\infty} b_n = N$ absolutamente"
+                r" convergentes:"
+            )
+
+            st.write(
+                r"1. Sea $\sigma(n)$ un reordenamiento de los índices $n$, no afecta el resultado de la suma, o sea:"
+            )
+
+            st.latex(
+                r"\sum_{n=0}^{\infty} a_{\sigma(n)} = M"
+            )
+
+            st.write(
+                "2."
+            )
+
+            st.latex(
+                r"\left( \sum_{n=0}^{\infty} a_n \right) \left( \sum_{n=0}^{\infty} b_n \right) = \sum_{n=0}^{\infty} \sum_{k=0}^{n} a_{n-k}b_k = MN"
+            )
+
+        with st.expander("3. Series conocidas"):
+
+            st.write(
+                "La serie geométrica:"
+            )
+
+            st.latex(
+                r"\sum_{n=0}^{\infty} a^n"
+            )
+
+            st.write(
+                r"Es absolutamente convergente si y solo si $|a|<1$."
+            )
+
+            st.write(
+                "**Demostración:**"
+            )
+
+            st.latex(
+                r"S_n = \sum_{k=0}^{n} a^k = \frac{a^{n+1}-1}{a-1}"
+            )
+
+            st.latex(
+                r"\lim_{n\to\infty}S_n = \lim_{n\to\infty}\frac{a^{n+1}-1}{a-1}"
+            )
+
+            st.write(
+                r"Sabemos que la suma para $|a|\geq 1$ diverge, y el límite anterior es infinito, pero si $|a|<1$:"
+            )
+
+            st.latex(
+                r"\lim_{n\to\infty}S_n = \lim_{n\to\infty}\frac{a^{n+1}-1}{a-1} = \frac{0-1}{a-1} = \frac{1}{1-a}"
+            )
+
+            st.write(
+                "El cual es un valor finito."
+            )
+
+            st.write(
+                "También está la serie armónica:"
+            )
+
+            st.latex(
+                r"\sum_{n=1}^{\infty} \frac{1}{n}"
+            )
+
+            st.write(
+                "Esta suma diverge"
+            )
+
+            st.write(
+                "**Demostración:**"
+            )
+
+            st.write(
+                "Para esto hay que negar la definición, o sea, demostrar:"
+            )
+
+            st.latex(
+                r"\exists \varepsilon_0>0, \forall N\in\mathbb{N} : \left| \sum_{n=N}^{\infty} \frac{1}{n} \right| \geq \varepsilon_0"
+            )
+
+            st.write(
+                r"Asignemos $\varepsilon_0 = \frac{1}{2}$, y sea $N\in\mathbb{N}$"
+            )
+
+            st.latex(
+                r"\sum_{n=N+1}^{2N} \frac{1}{n} = \frac{1}{N+1} + \frac{1}{N+2} + \frac{1}{N+3} + \dots + \frac{1}{2N}"
+            )
+
+            st.latex(
+                r"\geq \underbrace{\frac{1}{2N} + \frac{1}{2N} + \frac{1}{2N} + \dots + \frac{1}{2N}}_{N\text{ términos}} = \frac{N}{2N} = \frac{1}{2}"
+            )
+
+            st.write(
+                "Entonces, como los términos de la suma son positivos:"
+            )
+
+            st.latex(
+                r"\sum_{n=N}^{\infty} \frac{1}{n} \geq \sum_{n=N+1}^{2N} \frac{1}{n} = \frac{1}{2} = \varepsilon_0"
+            )
+
+            st.write(
+                r"O sea que para cualquier $N$, la \"cola\" de la suma siempre será mayor que nuestro epsilon, por lo que queda demostrado que diverge."
+            )
+
+        with st.expander("4. Criterios de convergencia"):
+
+            st.write(
+                "# Comparación directa"
+            )
+
+            st.write(
+                r"Si se tiene una serie de la cual se sabe si es convergente o no, se puede usar para saber la convergencia de otra serie:"
+            )
+
+            st.write(
+                r"Sean $0 \leq a_n \leq b_n$:"
+            )
+
+            st.write(
+                r"- Si $\sum_{n=0}^{\infty} b_n$ converge, entonces $\sum_{n=0}^{\infty} a_n$ también converge."
+            )
+
+            st.write(
+                r"- Si $\sum_{n=0}^{\infty} a_n$ diverge, entonces $\sum_{n=0}^{\infty} b_n$ también diverge."
+            )
+
+            st.write(
+                "# Comparación por límite"
+            )
+
+            st.write(
+                r"Si los elementos de dos series difieren por un factor multiplicativo, eso puede indicar que comparten convergencia:"
+            )
+
+            st.write(
+                r"Sean $a_n,b_n>0$, si:"
+            )
+
+            st.latex(
+                r"\lim_{n\to\infty}\frac{a_n}{b_n} = c"
+            )
+
+            st.write(
+                r"- Si $0<c<\infty$, entonces las series $\sum_{n=0}^{\infty} a_n$ y $\sum_{n=0}^{\infty} b_n$ o ambas convergen o ambas divergen."
+            )
+
+            st.write(
+                r"- Si $c=0$ y $\sum_{n=0}^{\infty} a_n$ converge, entonces $\sum_{n=0}^{\infty} b_n$ también converge."
+            )
+
+            st.write(
+                r"- Si $c=\infty$ y $\sum_{n=0}^{\infty} b_n$ diverge, entonces $\sum_{n=0}^{\infty} a_n$ también diverge."
+            )
+
+            st.write(
+                "# Criterio del cociente o D'Alembert"
+            )
+
+            st.write(
+                r"Sea la serie $\sum_{n=0}^{\infty} a_n$, y:"
+            )
+
+            st.latex(
+                r"\lim_{n\to\infty}\left| \frac{a_{n+1}}{a_n} \right| = L"
+            )
+
+            st.write(
+                r"- Si $L<1$ entonces $\sum_{n=0}^{\infty} a_n$ converge absolutamente."
+            )
+
+            st.write(
+                r"- Si $L>1$ entonces $\sum_{n=0}^{\infty} a_n$ diverge."
+            )
+
+            st.write(
+                r"- Si $L=1$ entonces no se decide."
+            )
+
+            st.write(
+                "# Criterio de la raíz o Cauchy"
+            )
+
+            st.write(
+                r"Sea la serie $\sum_{n=0}^{\infty} a_n$, y:"
+            )
+
+            st.latex(
+                r"\lim_{n\to\infty}\sqrt[n]{\left| a_n \right|} = L"
+            )
+
+            st.write(
+                r"- Si $L<1$ entonces $\sum_{n=0}^{\infty} a_n$ converge."
+            )
+
+            st.write(
+                r"- Si $L>1$ entonces $\sum_{n=0}^{\infty} a_n$ diverge."
+            )
+
+            st.write(
+                r"- Si $L=1$ entonces no se decide."
+            )
+
+            st.write(
+                "# Criterio de la integral"
+            )
+
+            st.write(
+                r"Sea la integral impropia $\int_{1}^{\infty} f(x)dx$ dónde $f$ es una función positiva y decreciente en $\left[ 1,\infty \right>$, "
+                r"entonces la suma $\sum_{n=1}^{\infty} f(n)$ comparte la convergencia de dicha integral."
+            )
+
+
