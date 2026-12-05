@@ -417,6 +417,103 @@ def justificar_mayor_potencia(funcion, x, a, limite):
         return None
 
 
+def justificar_producto_cociente(funcion, x, a, limite):
+
+    try:
+        # Solo consideramos límites finitos
+        if a in (sp.oo, -sp.oo):
+            return None
+
+        # Identificar los dos factores
+        factores = sp.Mul.make_args(sp.expand(funcion))
+
+        if len(factores) != 2:
+            return None
+
+        f, g = factores
+
+        # Calcular los límites de ambos factores
+        lim_f = sp.limit(f, x, a)
+        lim_g = sp.limit(g, x, a)
+
+        # Comprobar que tenemos 0 * infinito
+        if lim_f != 0 or lim_g not in (sp.oo, -sp.oo):
+            if lim_g != 0 or lim_f not in (sp.oo, -sp.oo):
+                return None
+
+        # Elegir el factor que tiende a cero y el que tiende a infinito
+        if lim_f == 0:
+            factor_cero = f
+            factor_infinito = g
+        else:
+            factor_cero = g
+            factor_infinito = f
+
+        # Transformar el producto en cociente
+        nueva_funcion = sp.simplify(
+            factor_infinito / (1 / factor_cero)
+        )
+
+        # Verificar que el resultado coincide con el límite
+        valor = sp.limit(nueva_funcion, x, a)
+
+        if sp.simplify(valor - limite) != 0:
+            return None
+
+        explicacion = [
+            (
+                "texto",
+                "Al calcular los límites de los factores, "
+                "obtenemos una indeterminación $0\\cdot\\infty$."
+            ),
+            (
+                "latex",
+                rf"\lim_{{x\to {sp.latex(a)}}}"
+                rf"\left({sp.latex(funcion)}\right)"
+            ),
+            (
+                "texto",
+                "Transformamos el producto en un cociente "
+                "utilizando la identidad "
+                "$f(x)g(x)=\\frac{g(x)}{1/f(x)}$."
+            ),
+            (
+                "latex",
+                rf"\lim_{{x\to {sp.latex(a)}}}"
+                rf"\frac{{{sp.latex(factor_infinito)}}}"
+                rf"{{1/{sp.latex(factor_cero)}}}"
+            ),
+            (
+                "texto",
+                "La expresión resultante ya no presenta "
+                "la indeterminación $0\\cdot\\infty$. "
+                "Calculamos su límite:"
+            ),
+            (
+                "latex",
+                rf"\lim_{{x\to {sp.latex(a)}}}"
+                rf"\frac{{{sp.latex(factor_infinito)}}}"
+                rf"{{1/{sp.latex(factor_cero)}}}"
+                rf"={sp.latex(limite)}"
+            ),
+            (
+                "texto",
+                "Por lo tanto:"
+            ),
+            (
+                "latex",
+                rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
+                rf"f(x)={sp.latex(limite)}}}"
+            )
+        ]
+
+        return explicacion
+
+    except Exception:
+        return None
+
+
+
 def ejecutar_limites():
     st.header("Límites")
     st.write("Introduce una función y el valor al que se aproxima x.")
@@ -713,6 +810,12 @@ def ejecutar_limites():
                     # Racionalización
                     if justificacion is None:
                         justificacion = justificar_racionalizacion(
+                            funcion, x, a, limite
+                        )
+
+                    # Transformación de producto en cociente
+                    if justificacion is None:
+                        justificacion = justificar_producto_cociente(
                             funcion, x, a, limite
                         )
 
