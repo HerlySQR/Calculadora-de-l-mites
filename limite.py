@@ -166,6 +166,136 @@ def justificar_factorizacion(funcion, x, a, limite):
         return None
 
 
+def justificar_racionalizacion(funcion, x, a, limite):
+
+    try:
+        # Solo consideramos límites finitos
+        if a in (sp.oo, -sp.oo):
+            return None
+
+        # Verificar indeterminación 0/0
+        numerador, denominador = sp.fraction(
+            sp.together(funcion)
+        )
+
+        if (sp.simplify(numerador.subs(x, a)) != 0 or
+            sp.simplify(denominador.subs(x, a)) != 0):
+            return None
+
+        # Buscar radicales en el numerador
+        radicales = numerador.atoms(sp.Pow)
+
+        radicales = [
+            r for r in radicales
+            if r.exp == sp.Rational(1, 2)
+            and r.base.is_polynomial(x)
+        ]
+
+        if not radicales:
+            return None
+
+        # Seleccionar un radical y construir su conjugado
+        radical = radicales[0]
+
+        # Para expresiones de la forma sqrt(A) + B el conjugado es sqrt(A) - B.
+        resto = sp.simplify(numerador - radical)
+
+        if not resto.is_Add and resto == 0:
+            return None
+
+        conjugado = radical - resto
+
+        # Racionalizar
+        nuevo_numerador = sp.expand(
+            numerador * conjugado
+        )
+
+        nuevo_denominador = sp.expand(
+            denominador * conjugado
+        )
+
+        nueva_funcion = sp.cancel(
+            nuevo_numerador / nuevo_denominador
+        )
+
+        # Comprobar que la nueva expresión permite calcular el límite por sustitución directa
+        num_nuevo, den_nuevo = sp.fraction(
+            sp.together(nueva_funcion)
+        )
+
+        if sp.simplify(den_nuevo.subs(x, a)) == 0:
+            return None
+
+        valor = sp.simplify(nueva_funcion.subs(x, a))
+
+        if valor.has(sp.zoo, sp.oo, -sp.oo, sp.nan):
+            return None
+
+        if sp.simplify(valor - limite) != 0:
+            return None
+
+        explicacion = [
+            (
+                "texto",
+                "Al sustituir directamente obtenemos "
+                "una indeterminación $0/0$."
+            ),
+            (
+                "texto",
+                "Multiplicamos el numerador y el denominador "
+                "por el conjugado de la expresión radical."
+            ),
+            (
+                "latex",
+                rf"\frac{{{sp.latex(numerador)}}}"
+                rf"{{{sp.latex(denominador)}}}"
+                rf"\cdot\frac{{{sp.latex(conjugado)}}}"
+                rf"{{{sp.latex(conjugado)}}}"
+            ),
+            (
+                "texto",
+                "Desarrollamos el producto utilizando "
+                "la identidad de diferencia de cuadrados:"
+            ),
+            (
+                "latex",
+                rf"\frac{{{sp.latex(nuevo_numerador)}}}"
+                rf"{{{sp.latex(nuevo_denominador)}}}"
+            ),
+            (
+                "texto",
+                "Simplificamos la expresión y obtenemos:"
+            ),
+            (
+                "latex",
+                sp.latex(nueva_funcion)
+            ),
+            (
+                "texto",
+                "Ahora podemos aplicar sustitución directa:"
+            ),
+            (
+                "latex",
+                rf"\lim_{{x\to {sp.latex(a)}}}"
+                rf"f(x)={sp.latex(valor)}"
+            ),
+            (
+                "texto",
+                "Por lo tanto:"
+            ),
+            (
+                "latex",
+                rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
+                rf"f(x)={sp.latex(limite)}}}"
+            )
+        ]
+
+        return explicacion
+
+    except Exception:
+        return None
+
+
 def ejecutar_limites():
     st.header("Límites")
     st.write("Introduce una función y el valor al que se aproxima x.")
@@ -237,6 +367,8 @@ def ejecutar_limites():
 
                 # FUNCIÓN NUMÉRICA
                 f = sp.lambdify(x, funcion, modules = ["numpy"])
+
+                
 
                 # ELEGIR INTERVALO
                 xmin, xmax, ultimo_x = ut.encontrar_intervalo_infinito(f, limite, 1 if a == sp.oo else -1)
@@ -424,14 +556,20 @@ def ejecutar_limites():
 
                     st.subheader("Justificación matemática")
                     
-                    # Intentar justificar mediante sustitución directa
+                    # 1. Sustitución directa
                     justificacion = justificar_sustitucion(
                         funcion, x, a, limite
                     )
 
-                    # Si no funciona, intentar mediante factorización
+                    # 2. Factorización
                     if justificacion is None:
                         justificacion = justificar_factorizacion(
+                            funcion, x, a, limite
+                        )
+
+                    # 3. Racionalización
+                    if justificacion is None:
+                        justificacion = justificar_racionalizacion(
                             funcion, x, a, limite
                         )
 
@@ -443,19 +581,6 @@ def ejecutar_limites():
                             if tipo == "texto":
                                 st.markdown(contenido)
 
-                            elif tipo == "latex":
-                                st.latex(contenido)
-
-                    else:
-                        st.info(
-                            "Todavía no se dispone de una justificación "
-                            "para este límite mediante los métodos implementados."
-                        )
-
-                    if justificacion is not None:
-                        for tipo, contenido in justificacion:
-                            if tipo == "texto":
-                                st.markdown(contenido)
                             elif tipo == "latex":
                                 st.latex(contenido)
 

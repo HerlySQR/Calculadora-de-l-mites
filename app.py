@@ -4,7 +4,7 @@ import sympy as sp
 # CONFIGURACIÓN
 
 st.set_page_config(
-    page_title = "Calculadora matemática",
+    page_title = "Calculadora de límites",
     page_icon = "📘",
     layout = "wide"
 )
@@ -13,7 +13,7 @@ st.set_page_config(
 if "seccion" not in st.session_state:
     st.session_state.seccion = "Límite"
 
-st.title("Calculadora matemática")
+st.title("Calculadora de límites")
 
 st.write("Explora funciones, límites, derivadas, integrales y series.")
 
