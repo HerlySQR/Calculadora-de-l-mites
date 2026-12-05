@@ -513,6 +513,170 @@ def justificar_producto_cociente(funcion, x, a, limite):
         return None
 
 
+def justificar_conjugado(funcion, x, a, limite):
+    try:
+        # Por ahora, este método trabaja con x -> +infinito.
+        if a != sp.oo:
+            return None
+
+        # La función debe tener dos términos sumados o restados.
+        if not funcion.is_Add:
+            return None
+
+        terminos = sp.Add.make_args(funcion)
+
+        if len(terminos) != 2:
+            return None
+
+        # Buscamos una raíz cuadrada.
+        radicales = [
+            r for r in funcion.atoms(sp.Pow)
+            if r.exp == sp.Rational(1, 2)
+        ]
+
+        if len(radicales) != 1:
+            return None
+
+        radical = radicales[0]
+        otro = sp.simplify(funcion - radical)
+
+        # Comprobamos que aparezca la indeterminación infinito - infinito.
+        lim_radical = sp.limit(radical, x, a)
+        lim_otro = sp.limit(otro, x, a)
+
+        if lim_radical != sp.oo or lim_otro != -sp.oo:
+            return None
+
+        # Construimos el conjugado.
+        conjugado = sp.simplify(radical - otro)
+
+        # Aplicamos la diferencia de cuadrados.
+        numerador_nuevo = sp.simplify(radical**2 - otro**2)
+
+        # La expresión racionalizada, sin cancelar prematuramente.
+        funcion_racionalizada = numerador_nuevo / conjugado
+
+        valor = sp.limit(funcion_racionalizada, x, a)
+
+        if sp.simplify(valor - limite) != 0:
+            return None
+
+        # Comprobamos que el numerador y los términos de la raíz sean polinomios.
+        P = radical.base
+        Q = -otro
+
+        if not P.is_polynomial(x) or not Q.is_polynomial(x):
+            return None
+
+        numerador_poly = sp.Poly(numerador_nuevo, x)
+        P_poly = sp.Poly(P, x)
+        Q_poly = sp.Poly(Q, x)
+
+        if numerador_poly.is_zero:
+            return None
+
+        # Calculamos los grados.
+        grado_num = sp.Rational(numerador_poly.degree())
+        grado_P = sp.Rational(P_poly.degree(), 2)
+        grado_Q = sp.Rational(Q_poly.degree())
+
+        # Mayor potencia necesaria para dividir.
+        potencia = max(grado_num, grado_P, grado_Q)
+
+        # Dividimos dinámicamente entre x**potencia.
+        numerador_dividido = sp.simplify(
+            numerador_nuevo / x**potencia
+        )
+
+        denominador_dividido = sp.simplify(
+            sp.sqrt(P / x**(2*potencia)) + Q / x**potencia
+        )
+
+        limite_num = sp.limit(numerador_dividido, x, a)
+        limite_den = sp.limit(denominador_dividido, x, a)
+
+        # Para aplicar sustitución directa, el denominador
+        # debe tener un límite finito distinto de cero.
+        if (
+            limite_den == 0
+            or limite_den in (sp.oo, -sp.oo)
+            or limite_den.has(sp.nan, sp.zoo)
+        ):
+            return None
+
+        valor_final = sp.simplify(limite_num / limite_den)
+
+        if sp.simplify(valor_final - limite) != 0:
+            return None
+
+        explicacion = [
+            (
+                "texto",
+                "Al calcular los límites de los dos términos, "
+                "obtenemos una indeterminación $\\infty-\\infty$."
+            ),
+            (
+                "latex",
+                rf"\lim_{{x\to\infty}}\left({sp.latex(funcion)}\right)"
+            ),
+            (
+                "texto",
+                "Multiplicamos y dividimos por el conjugado:"
+            ),
+            (
+                "latex",
+                rf"\lim_{{x\to\infty}}"
+                rf"\frac{{({sp.latex(funcion)})"
+                rf"({sp.latex(conjugado)})}}"
+                rf"{{{sp.latex(conjugado)}}}"
+            ),
+            (
+                "texto",
+                "Aplicamos la identidad de diferencia de cuadrados:"
+            ),
+            (
+                "latex",
+                rf"\lim_{{x\to\infty}}"
+                rf"\frac{{{sp.latex(numerador_nuevo)}}}"
+                rf"{{{sp.latex(conjugado)}}}"
+            ),
+            (
+                "texto",
+                f"Dividimos el numerador y el denominador "
+                f"por $x^{{{sp.latex(potencia)}}}$:"
+            ),
+            (
+                "latex",
+                rf"\lim_{{x\to\infty}}"
+                rf"\frac{{{sp.latex(numerador_dividido)}}}"
+                rf"{{{sp.latex(denominador_dividido)}}}"
+            ),
+            (
+                "texto",
+                "Aplicando las propiedades de los límites:"
+            ),
+            (
+                "latex",
+                rf"\frac{{{sp.latex(limite_num)}}}"
+                rf"{{{sp.latex(limite_den)}}}"
+                rf"={sp.latex(valor_final)}"
+            ),
+            (
+                "texto",
+                "Por lo tanto:"
+            ),
+            (
+                "latex",
+                rf"\boxed{{\lim_{{x\to\infty}}f(x)="
+                rf"{sp.latex(limite)}}}"
+            )
+        ]
+
+        return explicacion
+
+    except Exception:
+        return None
+
 
 def ejecutar_limites():
     st.header("Límites")
@@ -586,12 +750,18 @@ def ejecutar_limites():
                 # FUNCIÓN NUMÉRICA
                 f = sp.lambdify(x, funcion, modules = ["numpy"])
 
+                st.subheader("Justificación matemática")
+
                 # División por la mayor potencia
                 justificacion = justificar_mayor_potencia(
                     funcion, x, a, limite
                 )
 
-                st.subheader("Justificación matemática")
+                # Conjugado para indeterminaciones infinito - infinito
+                if justificacion is None:
+                    justificacion = justificar_conjugado(
+                        funcion, x, a, limite
+                    )
 
                 # Mostrar la justificación
                 if justificacion is not None:
