@@ -295,6 +295,127 @@ def justificar_racionalizacion(funcion, x, a, limite):
     except Exception:
         return None
 
+def justificar_mayor_potencia(funcion, x, a, limite):
+
+    try:
+        # Este método se aplica a límites en infinito
+        if a not in (sp.oo, -sp.oo):
+            return None
+
+        # Obtener numerador y denominador
+        numerador, denominador = sp.fraction(
+            sp.together(funcion)
+        )
+
+        # Comprobar que ambos tienden a infinito
+        lim_num = sp.limit(numerador, x, a)
+        lim_den = sp.limit(denominador, x, a)
+
+        if not (
+            lim_num in (sp.oo, -sp.oo)
+            and lim_den in (sp.oo, -sp.oo)
+        ):
+            return None
+
+        # Obtener los grados de los polinomios
+        num_poly = sp.Poly(numerador, x)
+        den_poly = sp.Poly(denominador, x)
+
+        grado_num = num_poly.degree()
+        grado_den = den_poly.degree()
+
+        # Solo utilizamos este procedimiento
+        # cuando ambos grados son iguales
+        if grado_num != grado_den:
+            return None
+
+        grado = grado_num
+
+        # Dividir numerador y denominador por x^grado
+        numerador_dividido = sp.simplify(
+            numerador / x**grado
+        )
+
+        denominador_dividido = sp.simplify(
+            denominador / x**grado
+        )
+
+        nueva_funcion = sp.simplify(
+            numerador_dividido / denominador_dividido
+        )
+
+        # Calcular los límites de cada parte
+        lim_num_div = sp.limit(
+            numerador_dividido, x, a
+        )
+
+        lim_den_div = sp.limit(
+            denominador_dividido, x, a
+        )
+
+        if lim_den_div == 0:
+            return None
+
+        valor = sp.simplify(
+            lim_num_div / lim_den_div
+        )
+
+        if sp.simplify(valor - limite) != 0:
+            return None
+
+        explicacion = [
+            (
+                "texto",
+                "Al sustituir directamente, obtenemos "
+                "una indeterminación $\\infty/\\infty$."
+            ),
+            (
+                "texto",
+                f"Identificamos que el mayor exponente "
+                f"de $x$ en el numerador y denominador "
+                f"es {grado}. Dividimos ambos por "
+                f"$x^{{{grado}}}$."
+            ),
+            (
+                "latex",
+                rf"\lim_{{x\to {sp.latex(a)}}}"
+                rf"\frac{{{sp.latex(numerador)}}}"
+                rf"{{{sp.latex(denominador)}}}"
+                rf"="
+                rf"\lim_{{x\to {sp.latex(a)}}}"
+                rf"\frac{{{sp.latex(numerador_dividido)}}}"
+                rf"{{{sp.latex(denominador_dividido)}}}"
+            ),
+            (
+                "texto",
+                "Ahora observamos que las potencias "
+                "de $x$ que aparecen en el denominador "
+                "de cada término tienden a cero."
+            ),
+            (
+                "latex",
+                rf"\lim_{{x\to {sp.latex(a)}}}"
+                rf"\frac{{{sp.latex(numerador_dividido)}}}"
+                rf"{{{sp.latex(denominador_dividido)}}}"
+                rf"=\frac{{{sp.latex(lim_num_div)}}}"
+                rf"{{{sp.latex(lim_den_div)}}}"
+            ),
+            (
+                "texto",
+                "Por lo tanto:"
+            ),
+            (
+                "latex",
+                rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
+                rf"f(x)={sp.latex(limite)}}}"
+            )
+        ]
+
+        return explicacion
+
+    except Exception:
+        return None
+
 
 def ejecutar_limites():
     st.header("Límites")
@@ -368,7 +489,29 @@ def ejecutar_limites():
                 # FUNCIÓN NUMÉRICA
                 f = sp.lambdify(x, funcion, modules = ["numpy"])
 
-                
+                # División por la mayor potencia
+                justificacion = justificar_mayor_potencia(
+                    funcion, x, a, limite
+                )
+
+                st.subheader("Justificación matemática")
+
+                # Mostrar la justificación
+                if justificacion is not None:
+
+                    for tipo, contenido in justificacion:
+
+                        if tipo == "texto":
+                            st.markdown(contenido)
+
+                        elif tipo == "latex":
+                            st.latex(contenido)
+
+                else:
+                    st.info(
+                        "No se encontró una justificación por "
+                        "sustitución directa para este límite."
+                    )
 
                 # ELEGIR INTERVALO
                 xmin, xmax, ultimo_x = ut.encontrar_intervalo_infinito(f, limite, 1 if a == sp.oo else -1)
@@ -556,18 +699,18 @@ def ejecutar_limites():
 
                     st.subheader("Justificación matemática")
                     
-                    # 1. Sustitución directa
+                    # Sustitución directa
                     justificacion = justificar_sustitucion(
                         funcion, x, a, limite
                     )
 
-                    # 2. Factorización
+                    # Factorización
                     if justificacion is None:
                         justificacion = justificar_factorizacion(
                             funcion, x, a, limite
                         )
 
-                    # 3. Racionalización
+                    # Racionalización
                     if justificacion is None:
                         justificacion = justificar_racionalizacion(
                             funcion, x, a, limite
