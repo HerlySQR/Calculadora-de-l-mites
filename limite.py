@@ -5,6 +5,66 @@ import sympy as sp
 
 import utilidad as ut
 
+def justificar_sustitucion(funcion, x, a, limite):
+
+    try:
+        dominio = sp.calculus.util.continuous_domain(
+            funcion, x, sp.S.Reals
+        )
+
+        if dominio.contains(a) is not sp.true:
+            return None
+
+        valor = sp.simplify(funcion.subs(x, a))
+
+        if valor.has(sp.zoo, sp.oo, -sp.oo, sp.nan):
+            return None
+
+        if sp.simplify(valor - limite) != 0:
+            return None
+
+        explicacion = [
+            (
+                "texto",
+                f"Como la función es continua en "
+                f"$x={sp.latex(a)}$, podemos calcular "
+                "el límite mediante sustitución directa."
+            ),
+            (
+                "texto",
+                "Aplicamos las propiedades de los límites:"
+            ),
+            (
+                "latex",
+                rf"\lim_{{x\to {sp.latex(a)}}}f(x)"
+                rf"=f({sp.latex(a)})"
+            ),
+            (
+                "texto",
+                "Sustituyendo el valor de $x$:"
+            ),
+            (
+                "latex",
+                rf"{sp.latex(funcion)}\bigg|_{{x={sp.latex(a)}}}"
+                rf"={sp.latex(valor)}"
+            ),
+            (
+                "texto",
+                "Por lo tanto, el resultado es:"
+            ),
+            (
+                "latex",
+                rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
+                rf"f(x)={sp.latex(limite)}}}"
+            )
+        ]
+
+        return explicacion
+
+    except Exception:
+        return None
+
+
 def ejecutar_limites():
     st.header("Límites")
     st.write("Introduce una función y el valor al que se aproxima x.")
@@ -257,6 +317,28 @@ def ejecutar_limites():
 
                 # FUNCIÓN NUMÉRICA
                 f = sp.lambdify(x, funcion, modules = ["numpy"])
+
+                # JUSTIFICACIÓN DEL LÍMITE
+                if tipo_grafica == "continua":
+
+                    st.subheader("Justificación matemática")
+
+                    justificacion = justificar_sustitucion(
+                        funcion, x, a, limite
+                    )
+
+                    if justificacion is not None:
+                        for tipo, contenido in justificacion:
+                            if tipo == "texto":
+                                st.markdown(contenido)
+                            elif tipo == "latex":
+                                st.latex(contenido)
+
+                    else:
+                        st.info(
+                            "No se encontró una justificación por "
+                            "sustitución directa para este límite."
+                        )
 
                 # ELEGIR AUTOMÁTICAMENTE EL INTERVALO
                 escala = max(1.0, abs(float(a)))
