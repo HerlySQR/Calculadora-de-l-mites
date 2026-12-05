@@ -65,6 +65,107 @@ def justificar_sustitucion(funcion, x, a, limite):
         return None
 
 
+def justificar_factorizacion(funcion, x, a, limite):
+
+    try:
+        # Solo trabajamos con límites en puntos finitos
+        if a in (sp.oo, -sp.oo):
+            return None
+
+        # Obtener numerador y denominador
+        numerador, denominador = sp.fraction(
+            sp.together(funcion)
+        )
+
+        # Comprobar que se obtiene la indeterminación 0/0
+        num_a = sp.simplify(numerador.subs(x, a))
+        den_a = sp.simplify(denominador.subs(x, a))
+
+        if num_a != 0 or den_a != 0:
+            return None
+
+        # Factorizar y simplificar la expresión
+        funcion_simplificada = sp.cancel(funcion)
+
+        # Comprobar que la expresión simplificada está definida y es continua en a
+        num_s, den_s = sp.fraction(
+            sp.together(funcion_simplificada)
+        )
+
+        if sp.simplify(den_s.subs(x, a)) == 0:
+            return None
+
+        valor = sp.simplify(
+            funcion_simplificada.subs(x, a)
+        )
+
+        if valor.has(sp.zoo, sp.oo, -sp.oo, sp.nan):
+            return None
+
+        if sp.simplify(valor - limite) != 0:
+            return None
+
+        # Construir la justificación
+        explicacion = [
+            (
+                "texto",
+                "Al sustituir directamente el valor al que tiende x, obtenemos una indeterminación $0/0$."
+            ),
+            (
+                "latex",
+                rf"\frac{{{sp.latex(numerador.subs(x, x))}}}"
+                rf"{{{sp.latex(denominador.subs(x, x))}}}"
+                rf"\bigg|_{{x={sp.latex(a)}}}"
+                r"=\frac{0}{0}"
+            ),
+            (
+                "texto",
+                "Factorizamos el numerador y el denominador:"
+            ),
+            (
+                "latex",
+                rf"{sp.latex(funcion)}"
+                rf"={sp.latex(funcion_simplificada)},"
+                rf"\qquad x\neq {sp.latex(a)}"
+            ),
+            (
+                "texto",
+                "Como ambas expresiones coinciden para los valores de x distintos de a, tienen "
+                "el mismo límite cuando x tiende a a."
+            ),
+            (
+                "latex",
+                rf"\lim_{{x\to {sp.latex(a)}}}"
+                rf"{sp.latex(funcion)}"
+                rf"=\lim_{{x\to {sp.latex(a)}}}"
+                rf"{sp.latex(funcion_simplificada)}"
+            ),
+            (
+                "texto",
+                "Ahora aplicamos sustitución directa a la expresión simplificada:"
+            ),
+            (
+                "latex",
+                rf"{sp.latex(funcion_simplificada.subs(x, a))}"
+                rf"={sp.latex(limite)}"
+            ),
+            (
+                "texto",
+                "Por lo tanto:"
+            ),
+            (
+                "latex",
+                rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
+                rf"f(x)={sp.latex(limite)}}}"
+            )
+        ]
+
+        return explicacion
+
+    except Exception:
+        return None
+
+
 def ejecutar_limites():
     st.header("Límites")
     st.write("Introduce una función y el valor al que se aproxima x.")
@@ -319,13 +420,37 @@ def ejecutar_limites():
                 f = sp.lambdify(x, funcion, modules = ["numpy"])
 
                 # JUSTIFICACIÓN DEL LÍMITE
-                if tipo_grafica == "continua":
+                if tipo_grafica in ("continua", "removible"):
 
                     st.subheader("Justificación matemática")
-
+                    
+                    # Intentar justificar mediante sustitución directa
                     justificacion = justificar_sustitucion(
                         funcion, x, a, limite
                     )
+
+                    # Si no funciona, intentar mediante factorización
+                    if justificacion is None:
+                        justificacion = justificar_factorizacion(
+                            funcion, x, a, limite
+                        )
+
+                    # Mostrar la justificación
+                    if justificacion is not None:
+
+                        for tipo, contenido in justificacion:
+
+                            if tipo == "texto":
+                                st.markdown(contenido)
+
+                            elif tipo == "latex":
+                                st.latex(contenido)
+
+                    else:
+                        st.info(
+                            "Todavía no se dispone de una justificación "
+                            "para este límite mediante los métodos implementados."
+                        )
 
                     if justificacion is not None:
                         for tipo, contenido in justificacion:
