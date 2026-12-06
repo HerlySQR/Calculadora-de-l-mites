@@ -513,13 +513,12 @@ def justificar_producto_cociente(funcion, x, a, limite):
         return None
 
 
+
 def justificar_conjugado(funcion, x, a, limite):
     try:
-        # Por ahora, este método trabaja con x -> +infinito.
-        if a != sp.oo:
+        if a not in (sp.oo, -sp.oo):
             return None
 
-        # La función debe tener dos términos sumados o restados.
         if not funcion.is_Add:
             return None
 
@@ -528,7 +527,6 @@ def justificar_conjugado(funcion, x, a, limite):
         if len(terminos) != 2:
             return None
 
-        # Buscamos una raíz cuadrada.
         radicales = [
             r for r in funcion.atoms(sp.Pow)
             if r.exp == sp.Rational(1, 2)
@@ -540,7 +538,7 @@ def justificar_conjugado(funcion, x, a, limite):
         radical = radicales[0]
         otro = sp.simplify(funcion - radical)
 
-        # Comprobamos que aparezca la indeterminación infinito - infinito.
+        # Comprobamos la indeterminación infinito - infinito.
         lim_radical = sp.limit(radical, x, a)
         lim_otro = sp.limit(otro, x, a)
 
@@ -550,53 +548,57 @@ def justificar_conjugado(funcion, x, a, limite):
         # Construimos el conjugado.
         conjugado = sp.simplify(radical - otro)
 
-        # Aplicamos la diferencia de cuadrados.
-        numerador_nuevo = sp.simplify(radical**2 - otro**2)
-
-        # La expresión racionalizada, sin cancelar prematuramente.
-        funcion_racionalizada = numerador_nuevo / conjugado
-
-        valor = sp.limit(funcion_racionalizada, x, a)
-
-        if sp.simplify(valor - limite) != 0:
-            return None
-
-        # Comprobamos que el numerador y los términos de la raíz sean polinomios.
+        # Obtenemos la diferencia de cuadrados.
         P = radical.base
         Q = -otro
 
+        numerador_nuevo = sp.expand(P - Q**2)
+
+        # Comprobamos que sean polinomios.
         if not P.is_polynomial(x) or not Q.is_polynomial(x):
             return None
 
-        numerador_poly = sp.Poly(numerador_nuevo, x)
-        P_poly = sp.Poly(P, x)
-        Q_poly = sp.Poly(Q, x)
+        # Cambio de variable para trabajar con t -> +infinito.
+        t = sp.Symbol('t', positive=True)
 
-        if numerador_poly.is_zero:
-            return None
+        if a == sp.oo:
+            signo = 1
+        else:
+            signo = -1
+
+        P_t = sp.expand(P.subs(x, signo*t))
+        Q_t = sp.expand(Q.subs(x, signo*t))
+        num_t = sp.expand(numerador_nuevo.subs(x, signo*t))
 
         # Calculamos los grados.
-        grado_num = sp.Rational(numerador_poly.degree())
-        grado_P = sp.Rational(P_poly.degree(), 2)
-        grado_Q = sp.Rational(Q_poly.degree())
+        grado_P = sp.Poly(P_t, t).degree()
+        grado_Q = sp.Poly(Q_t, t).degree()
+        grado_num = sp.Poly(num_t, t).degree()
 
-        # Mayor potencia necesaria para dividir.
-        potencia = max(grado_num, grado_P, grado_Q)
+        # Mayor potencia necesaria.
+        potencia = max(
+            sp.Rational(grado_P, 2),
+            sp.Rational(grado_Q),
+            sp.Rational(grado_num)
+        )
 
-        # Dividimos dinámicamente entre x**potencia.
+        if potencia <= 0:
+            return None
+
+        # Dividimos entre t**potencia.
         numerador_dividido = sp.simplify(
-            numerador_nuevo / x**potencia
+            num_t / t**potencia
         )
 
         denominador_dividido = sp.simplify(
-            sp.sqrt(P / x**(2*potencia)) + Q / x**potencia
+            sp.sqrt(P_t / t**(2*potencia))
+            + Q_t / t**potencia
         )
 
-        limite_num = sp.limit(numerador_dividido, x, a)
-        limite_den = sp.limit(denominador_dividido, x, a)
+        # Calculamos los límites.
+        limite_num = sp.limit(numerador_dividido, t, sp.oo)
+        limite_den = sp.limit(denominador_dividido, t, sp.oo)
 
-        # Para aplicar sustitución directa, el denominador
-        # debe tener un límite finito distinto de cero.
         if (
             limite_den == 0
             or limite_den in (sp.oo, -sp.oo)
@@ -609,6 +611,10 @@ def justificar_conjugado(funcion, x, a, limite):
         if sp.simplify(valor_final - limite) != 0:
             return None
 
+        # Expresiones para mostrar.
+        funcion_t = sp.simplify(funcion.subs(x, signo*t))
+        conjugado_t = sp.simplify(conjugado.subs(x, signo*t))
+
         explicacion = [
             (
                 "texto",
@@ -617,7 +623,8 @@ def justificar_conjugado(funcion, x, a, limite):
             ),
             (
                 "latex",
-                rf"\lim_{{x\to\infty}}\left({sp.latex(funcion)}\right)"
+                rf"\lim_{{x\to {sp.latex(a)}}}"
+                rf"\left({sp.latex(funcion)}\right)"
             ),
             (
                 "texto",
@@ -625,7 +632,7 @@ def justificar_conjugado(funcion, x, a, limite):
             ),
             (
                 "latex",
-                rf"\lim_{{x\to\infty}}"
+                rf"\lim_{{x\to {sp.latex(a)}}}"
                 rf"\frac{{({sp.latex(funcion)})"
                 rf"({sp.latex(conjugado)})}}"
                 rf"{{{sp.latex(conjugado)}}}"
@@ -636,18 +643,37 @@ def justificar_conjugado(funcion, x, a, limite):
             ),
             (
                 "latex",
-                rf"\lim_{{x\to\infty}}"
+                rf"\lim_{{x\to {sp.latex(a)}}}"
                 rf"\frac{{{sp.latex(numerador_nuevo)}}}"
                 rf"{{{sp.latex(conjugado)}}}"
-            ),
+            )
+        ]
+
+        if a == -sp.oo:
+            explicacion.extend([
+                (
+                    "texto",
+                    "Como $x\\to-\\infty$, hacemos el cambio "
+                    "de variable $t=-x$, de modo que "
+                    "$t\\to+\\infty$."
+                ),
+                (
+                    "latex",
+                    rf"\lim_{{t\to\infty}}"
+                    rf"\frac{{{sp.latex(num_t)}}}"
+                    rf"{{{sp.latex(conjugado_t)}}}"
+                )
+            ])
+
+        explicacion.extend([
             (
                 "texto",
                 f"Dividimos el numerador y el denominador "
-                f"por $x^{{{sp.latex(potencia)}}}$:"
+                f"por $t^{{{sp.latex(potencia)}}}$:"
             ),
             (
                 "latex",
-                rf"\lim_{{x\to\infty}}"
+                rf"\lim_{{t\to\infty}}"
                 rf"\frac{{{sp.latex(numerador_dividido)}}}"
                 rf"{{{sp.latex(denominador_dividido)}}}"
             ),
@@ -667,16 +693,213 @@ def justificar_conjugado(funcion, x, a, limite):
             ),
             (
                 "latex",
-                rf"\boxed{{\lim_{{x\to\infty}}f(x)="
-                rf"{sp.latex(limite)}}}"
+                rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
+                rf"f(x)={sp.latex(limite)}}}"
             )
-        ]
+        ])
 
         return explicacion
 
     except Exception:
         return None
 
+def justificar_limite_notable(funcion, x, a, limite):
+    try:
+        if a in (sp.oo, -sp.oo):
+            return None
+
+        numerador, denominador = sp.fraction(
+            sp.together(funcion)
+        )
+
+        candidatos = []
+
+        # ------------------------------------------------
+        # DETECCIÓN DE PATRONES
+        # ------------------------------------------------
+
+        # Seno y tangente
+        for nodo in numerador.atoms(sp.sin, sp.tan):
+            u = nodo.args[0]
+
+            if sp.simplify(u) == 0:
+                continue
+
+            if sp.simplify(numerador - sp.sin(u)) == 0:
+                candidatos.append(("seno", u))
+
+            elif sp.simplify(numerador - sp.tan(u)) == 0:
+                candidatos.append(("tangente", u))
+
+        # Exponencial
+        for nodo in numerador.atoms(sp.exp):
+            u = nodo.args[0]
+
+            if sp.simplify(numerador - (sp.exp(u) - 1)) == 0:
+                candidatos.append(("exponencial", u))
+
+        # Logaritmo
+        for nodo in numerador.atoms(sp.log):
+            u = nodo.args[0] - 1
+
+            if sp.simplify(numerador - sp.log(1 + u)) == 0:
+                candidatos.append(("logaritmo", u))
+
+        # Coseno
+        for nodo in numerador.atoms(sp.cos):
+            u = nodo.args[0]
+
+            if sp.simplify(numerador - (1 - sp.cos(u))) == 0:
+                candidatos.append(("coseno", u))
+
+        # ------------------------------------------------
+        # EVALUACIÓN DE LOS LÍMITES NOTABLES
+        # ------------------------------------------------
+
+        for tipo, u in candidatos:
+
+            if sp.limit(u, x, a) != 0:
+                continue
+
+            # Seleccionamos el límite notable.
+            if tipo == "seno":
+                expresion_base = sp.sin(u) / u
+                factor_externo = u / denominador
+                valor_base = sp.Integer(1)
+
+            elif tipo == "tangente":
+                expresion_base = sp.tan(u) / u
+                factor_externo = u / denominador
+                valor_base = sp.Integer(1)
+
+            elif tipo == "exponencial":
+                expresion_base = (sp.exp(u) - 1) / u
+                factor_externo = u / denominador
+                valor_base = sp.Integer(1)
+
+            elif tipo == "logaritmo":
+                expresion_base = sp.log(1 + u) / u
+                factor_externo = u / denominador
+                valor_base = sp.Integer(1)
+
+            elif tipo == "coseno":
+
+                # Primer límite: (1-cos(u))/u² -> 1/2
+                # Segundo límite: (1-cos(u))/u -> 0
+
+                if sp.simplify(denominador - u**2) == 0:
+                    expresion_base = (
+                        (1 - sp.cos(u)) / u**2
+                    )
+                    factor_externo = sp.Integer(1)
+                    valor_base = sp.Rational(1, 2)
+
+                elif sp.simplify(denominador - u) == 0:
+                    expresion_base = (
+                        (1 - sp.cos(u)) / u**2
+                    )
+                    factor_externo = u
+                    valor_base = sp.Rational(1, 2)
+
+                else:
+                    continue
+
+            # ------------------------------------------------
+            # VERIFICACIONES
+            # ------------------------------------------------
+
+            factor_externo = sp.simplify(factor_externo)
+
+            if factor_externo.has(
+                sp.nan, sp.zoo, sp.oo, -sp.oo
+            ):
+                continue
+
+            if factor_externo.is_finite is False:
+                continue
+
+            # Comprobamos que la factorización sea equivalente.
+            reconstruccion = sp.simplify(
+                expresion_base * factor_externo
+            )
+
+            if sp.simplify(reconstruccion - funcion) != 0:
+                continue
+
+            limite_factor = sp.limit(
+                factor_externo, x, a
+            )
+
+            if limite_factor.has(
+                sp.nan, sp.zoo, sp.oo, -sp.oo
+            ):
+                continue
+
+            if limite_factor.is_finite is False:
+                continue
+
+            # Calculamos el resultado.
+            valor = sp.simplify(
+                valor_base * limite_factor
+            )
+
+            if sp.simplify(valor - limite) != 0:
+                continue
+
+            # ------------------------------------------------
+            # CONSTRUCCIÓN DE LA JUSTIFICACIÓN
+            # ------------------------------------------------
+
+            explicacion = [
+                (
+                    "texto",
+                    "Identificamos un límite notable. "
+                    "Definimos el argumento auxiliar:"
+                ),
+                (
+                    "latex",
+                    rf"u={sp.latex(u)},\qquad "
+                    rf"\lim_{{x\to {sp.latex(a)}}}u=0"
+                ),
+                (
+                    "texto",
+                    "Reescribimos la expresión para aplicar "
+                    "el límite notable:"
+                ),
+                (
+                    "latex",
+                    rf"\lim_{{x\to {sp.latex(a)}}}"
+                    rf"\left({sp.latex(expresion_base)}\right)"
+                    rf"\left({sp.latex(factor_externo)}\right)"
+                ),
+                (
+                    "texto",
+                    "Aplicamos el límite notable y las "
+                    "propiedades de los límites:"
+                ),
+                (
+                    "latex",
+                    rf"{sp.latex(valor_base)}"
+                    rf"\cdot {sp.latex(limite_factor)}"
+                    rf"={sp.latex(valor)}"
+                ),
+                (
+                    "texto",
+                    "Por lo tanto:"
+                ),
+                (
+                    "latex",
+                    rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
+                    rf"f(x)={sp.latex(limite)}}}"
+                )
+            ]
+
+            return explicacion
+
+        return None
+
+    except Exception:
+        return None
 
 def ejecutar_limites():
     st.header("Límites")
@@ -752,16 +975,16 @@ def ejecutar_limites():
 
                 st.subheader("Justificación matemática")
 
+                # Limite notable
+                justificacion = justificar_limite_notable(funcion, x, a, limite)
+
                 # División por la mayor potencia
-                justificacion = justificar_mayor_potencia(
-                    funcion, x, a, limite
-                )
+                if justificacion is None:
+                    justificacion = justificar_mayor_potencia(funcion, x, a, limite)
 
                 # Conjugado para indeterminaciones infinito - infinito
                 if justificacion is None:
-                    justificacion = justificar_conjugado(
-                        funcion, x, a, limite
-                    )
+                    justificacion = justificar_conjugado(funcion, x, a, limite)
 
                 # Mostrar la justificación
                 if justificacion is not None:
@@ -776,8 +999,7 @@ def ejecutar_limites():
 
                 else:
                     st.info(
-                        "No se encontró una justificación por "
-                        "sustitución directa para este límite."
+                        "No se encontró una justificación por sustitución directa para este límite."
                     )
 
                 # ELEGIR INTERVALO
@@ -965,29 +1187,25 @@ def ejecutar_limites():
                 if tipo_grafica in ("continua", "removible"):
 
                     st.subheader("Justificación matemática")
+
+                    # Limite notable
+                    justificacion = justificar_limite_notable(funcion, x, a, limite)
                     
                     # Sustitución directa
-                    justificacion = justificar_sustitucion(
-                        funcion, x, a, limite
-                    )
+                    if justificacion is None:
+                        justificacion = justificar_sustitucion(funcion, x, a, limite)
 
                     # Factorización
                     if justificacion is None:
-                        justificacion = justificar_factorizacion(
-                            funcion, x, a, limite
-                        )
+                        justificacion = justificar_factorizacion(funcion, x, a, limite)
 
                     # Racionalización
                     if justificacion is None:
-                        justificacion = justificar_racionalizacion(
-                            funcion, x, a, limite
-                        )
+                        justificacion = justificar_racionalizacion(funcion, x, a, limite)
 
                     # Transformación de producto en cociente
                     if justificacion is None:
-                        justificacion = justificar_producto_cociente(
-                            funcion, x, a, limite
-                        )
+                        justificacion = justificar_producto_cociente(funcion, x, a, limite)
 
                     # Mostrar la justificación
                     if justificacion is not None:
@@ -1002,8 +1220,7 @@ def ejecutar_limites():
 
                     else:
                         st.info(
-                            "No se encontró una justificación por "
-                            "sustitución directa para este límite."
+                            "No se encontró una justificación por sustitución directa para este límite."
                         )
 
                 # ELEGIR AUTOMÁTICAMENTE EL INTERVALO

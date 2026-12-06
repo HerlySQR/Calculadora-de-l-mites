@@ -694,6 +694,10 @@ def ejecutar_apendice():
             )
 
             st.latex(
+                r"\lim_{x\to 0}\frac{1 - \cos(x)}{x^2}=\frac{1}{2}"
+            )
+
+            st.latex(
                 r"\lim_{x\to \infty}\left(1+\frac{1}{x}\right)^x=e"
             )
 
