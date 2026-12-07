@@ -19,23 +19,23 @@ st.write("Explora funciones, límites, derivadas, integrales y series.")
 
 st.write("Para operaciones básicas:")
 
-st.write(
+st.markdown(
     r"- $1+2:~$1+2"
 )
 
-st.write(
+st.markdown(
     r"- $1-2:~$1-2"
 )
 
-st.write(
+st.markdown(
     r"- $1\times 2:~$1*2"
 )
 
-st.write(
+st.markdown(
     r"- $\frac{1}{2}:~$1/2"
 )
 
-st.write(
+st.markdown(
     r"- $2^3:~$2^3 o 2**3"
 )
 
