@@ -296,126 +296,108 @@ def justificar_racionalizacion(funcion, x, a, limite):
         return None
 
 def justificar_mayor_potencia(funcion, x, a, limite):
-
     try:
-        # Este método se aplica a límites en infinito
         if a not in (sp.oo, -sp.oo):
             return None
 
-        # Obtener numerador y denominador
         numerador, denominador = sp.fraction(
             sp.together(funcion)
         )
 
-        # Comprobar que ambos tienden a infinito
-        lim_num = sp.limit(numerador, x, a)
-        lim_den = sp.limit(denominador, x, a)
-
-        if not (
-            lim_num in (sp.oo, -sp.oo)
-            and lim_den in (sp.oo, -sp.oo)
-        ):
+        # Comprobamos que ambas expresiones sean polinomios.
+        try:
+            pol_num = sp.Poly(numerador, x)
+            pol_den = sp.Poly(denominador, x)
+        except sp.PolynomialError:
             return None
 
-        # Obtener los grados de los polinomios
-        num_poly = sp.Poly(numerador, x)
-        den_poly = sp.Poly(denominador, x)
-
-        grado_num = num_poly.degree()
-        grado_den = den_poly.degree()
-
-        # Solo utilizamos este procedimiento
-        # cuando ambos grados son iguales
-        if grado_num != grado_den:
+        if pol_den.is_zero:
             return None
 
-        grado = grado_num
+        # Grados de los polinomios.
+        grado_num = pol_num.degree()
+        grado_den = pol_den.degree()
 
-        # Dividir numerador y denominador por x^grado
-        numerador_dividido = sp.simplify(
-            numerador / x**grado
+        # Mayor potencia.
+        mayor_grado = max(grado_num, grado_den)
+
+        # Dividimos ambos polinomios entre x^mayor_grado.
+        num_dividido = sp.simplify(
+            numerador / x**mayor_grado
         )
 
-        denominador_dividido = sp.simplify(
-            denominador / x**grado
+        den_dividido = sp.simplify(
+            denominador / x**mayor_grado
         )
 
-        nueva_funcion = sp.simplify(
-            numerador_dividido / denominador_dividido
+        # Calculamos los límites de las expresiones transformadas.
+        lim_num = sp.limit(num_dividido, x, a)
+        lim_den = sp.limit(den_dividido, x, a)
+
+        # Calculamos el resultado.
+        expresion_transformada = sp.cancel(
+            num_dividido / den_dividido
         )
 
-        # Calcular los límites de cada parte
-        lim_num_div = sp.limit(
-            numerador_dividido, x, a
+        valor = sp.limit(
+            expresion_transformada, x, a
         )
 
-        lim_den_div = sp.limit(
-            denominador_dividido, x, a
-        )
+        def coincide(v1, v2):
+            try:
+                return (
+                    v1 == v2
+                    or sp.simplify(v1 - v2) == 0
+                )
+            except Exception:
+                return False
 
-        if lim_den_div == 0:
-            return None
-
-        valor = sp.simplify(
-            lim_num_div / lim_den_div
-        )
-
-        if sp.simplify(valor - limite) != 0:
+        if not coincide(valor, limite):
             return None
 
         explicacion = [
-            (
-                "texto",
-                "Al sustituir directamente, obtenemos "
-                "una indeterminación $\\infty/\\infty$."
-            ),
-            (
-                "texto",
-                f"Identificamos que el mayor exponente "
-                f"de $x$ en el numerador y denominador "
-                f"es {grado}. Dividimos ambos por "
-                f"$x^{{{grado}}}$."
-            ),
-            (
-                "latex",
-                rf"\lim_{{x\to {sp.latex(a)}}}"
-                rf"\frac{{{sp.latex(numerador)}}}"
-                rf"{{{sp.latex(denominador)}}}"
-                rf"="
-                rf"\lim_{{x\to {sp.latex(a)}}}"
-                rf"\frac{{{sp.latex(numerador_dividido)}}}"
-                rf"{{{sp.latex(denominador_dividido)}}}"
-            ),
-            (
-                "texto",
-                "Ahora observamos que las potencias "
-                "de $x$ que aparecen en el denominador "
-                "de cada término tienden a cero."
-            ),
-            (
-                "latex",
-                rf"\lim_{{x\to {sp.latex(a)}}}"
-                rf"\frac{{{sp.latex(numerador_dividido)}}}"
-                rf"{{{sp.latex(denominador_dividido)}}}"
-                rf"=\frac{{{sp.latex(lim_num_div)}}}"
-                rf"{{{sp.latex(lim_den_div)}}}"
-            ),
-            (
-                "texto",
-                "Por lo tanto:"
-            ),
-            (
-                "latex",
-                rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
-                rf"f(x)={sp.latex(limite)}}}"
-            )
+            ("texto",
+             "Identificamos la mayor potencia de x que aparece "
+             "en el numerador y en el denominador:"),
+            ("latex",
+             rf"\text{{Mayor potencia: }}x^{{{mayor_grado}}}"),
+            ("texto",
+             "Dividimos el numerador y el denominador entre "
+             "esa potencia:"),
+            ("latex",
+             rf"\lim_{{x\to {sp.latex(a)}}}"
+             rf"\frac{{{sp.latex(numerador)}}}"
+             rf"{{{sp.latex(denominador)}}}"
+             rf"="
+             rf"\lim_{{x\to {sp.latex(a)}}}"
+             rf"\frac{{{sp.latex(num_dividido)}}}"
+             rf"{{{sp.latex(den_dividido)}}}"),
+            ("texto",
+             "Calculamos los límites del numerador y del "
+             "denominador por separado:"),
+            ("latex",
+             rf"\lim_{{x\to {sp.latex(a)}}}"
+             rf"{sp.latex(num_dividido)}={sp.latex(lim_num)}"),
+            ("latex",
+             rf"\lim_{{x\to {sp.latex(a)}}}"
+             rf"{sp.latex(den_dividido)}={sp.latex(lim_den)}"),
+            ("texto",
+             "Aplicando las propiedades de los límites:"),
+            ("latex",
+             rf"\lim_{{x\to {sp.latex(a)}}}f(x)"
+             rf"=\frac{{{sp.latex(lim_num)}}}"
+             rf"{{{sp.latex(lim_den)}}}"
+             rf"={sp.latex(valor)}"),
+            ("texto", "Por lo tanto:"),
+            ("latex",
+             rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
+             rf"f(x)={sp.latex(limite)}}}")
         ]
 
         return explicacion
 
     except Exception:
         return None
-
 
 def justificar_producto_cociente(funcion, x, a, limite):
 
@@ -511,8 +493,6 @@ def justificar_producto_cociente(funcion, x, a, limite):
 
     except Exception:
         return None
-
-
 
 def justificar_conjugado(funcion, x, a, limite):
     try:
@@ -1161,10 +1141,12 @@ def justificar_acotacion(funcion, x, a, limite, direccion="+"):
             sp.together(funcion)
         )
 
+        # Este método está diseñado para límites infinitos.
+        if a not in (sp.oo, -sp.oo):
+            return None
+
         def calcular_limite(expr):
-            if a in (sp.oo, -sp.oo):
-                return sp.limit(expr, x, a)
-            return sp.limit(expr, x, a, dir=direccion)
+            return sp.limit(expr, x, a)
 
         def coincide(valor, esperado):
             try:
@@ -1175,103 +1157,137 @@ def justificar_acotacion(funcion, x, a, limite, direccion="+"):
             except Exception:
                 return False
 
-        # Buscamos funciones seno o coseno.
-        candidatos = []
+        def es_infinito(valor):
+            return valor in (sp.oo, -sp.oo)
 
-        for nodo in numerador.atoms(sp.sin, sp.cos):
-            candidatos.append(nodo)
+        # Descomponemos el numerador en términos.
+        terminos = sp.Add.make_args(
+            sp.expand(numerador)
+        )
 
-        for acotada in candidatos:
+        terminos_acotados = []
+        resto = sp.S.Zero
+        cota = sp.S.Zero
 
-            # Separamos la parte acotada del numerador.
-            resto = sp.expand(numerador - acotada)
+        for termino in terminos:
 
-            # Evitamos expresiones con más funciones trigonométricas que todavía no estamos tratando.
-            if resto.has(sp.sin, sp.cos):
-                continue
+            trigonometria = termino.atoms(sp.sin, sp.cos)
 
-            # El denominador debe tender a infinito.
-            lim_den = calcular_limite(denominador)
+            # Buscamos términos con exactamente un seno o coseno.
+            if len(trigonometria) == 1:
 
-            if lim_den not in (sp.oo, -sp.oo):
-                continue
+                trig = next(iter(trigonometria))
+                coeficiente = sp.simplify(termino / trig)
 
-            # La parte restante debe tener un límite finito.
-            cociente_resto = sp.simplify(resto / denominador)
-            lim_resto = calcular_limite(cociente_resto)
+                # El coeficiente debe ser constante, real y finito.
+                if (
+                    not coeficiente.has(x)
+                    and coeficiente.is_real is True
+                    and coeficiente.is_finite is True
+                ):
+                    terminos_acotados.append(termino)
 
-            if lim_resto.is_finite is not True:
-                continue
+                    cota += sp.Abs(coeficiente)
+                    continue
 
-            # Comprobamos que 1/|denominador| tienda a cero.
-            lim_cota = calcular_limite(
-                1 / sp.Abs(denominador)
-            )
+            resto += termino
 
-            if not coincide(lim_cota, 0):
-                continue
+        if not terminos_acotados:
+            return None
 
-            # El límite de la función original debe coincidir.
-            if not coincide(lim_resto, limite):
-                continue
+        resto = sp.simplify(resto)
+        suma_acotada = sp.Add(*terminos_acotados)
+        cota = sp.simplify(cota)
 
-            explicacion = [
-                ("texto",
-                 "Separamos la expresión en dos partes: "
-                 "una parte que tiene límite finito y otra "
-                 "que contiene una función trigonométrica acotada."),
-                ("latex",
-                 rf"\frac{{{sp.latex(numerador)}}}"
-                 rf"{{{sp.latex(denominador)}}}"
-                 rf"="
-                 rf"\frac{{{sp.latex(resto)}}}"
-                 rf"{{{sp.latex(denominador)}}}"
-                 rf"+"
-                 rf"\frac{{{sp.latex(acotada)}}}"
-                 rf"{{{sp.latex(denominador)}}}"),
-                ("texto",
-                 "Sabemos que el seno y el coseno están acotados "
-                 "entre -1 y 1. Por lo tanto:"),
-                ("latex",
-                 rf"-1\leq {sp.latex(acotada)}\leq 1"),
-                ("texto",
-                 "Tomando valores absolutos y dividiendo entre "
-                 "el valor absoluto del denominador:"),
-                ("latex",
-                 rf"\left|\frac{{{sp.latex(acotada)}}}"
-                 rf"{{{sp.latex(denominador)}}}\right|"
-                 rf"\leq"
-                 rf"\frac{{1}}{{|{sp.latex(denominador)}|}}"),
-                ("texto",
-                 "Como el denominador tiende a infinito en valor "
-                 "absoluto, el extremo derecho tiende a cero. "
-                 "Por el teorema del encaje:"),
-                ("latex",
-                 rf"\lim_{{x\to {sp.latex(a)}}}"
-                 rf"\frac{{{sp.latex(acotada)}}}"
-                 rf"{{{sp.latex(denominador)}}}=0"),
-                ("texto",
-                 "Ahora calculamos el límite de la parte restante:"),
-                ("latex",
-                 rf"\lim_{{x\to {sp.latex(a)}}}"
-                 rf"\frac{{{sp.latex(resto)}}}"
-                 rf"{{{sp.latex(denominador)}}}"
-                 rf"={sp.latex(lim_resto)}"),
-                ("texto",
-                 "Aplicando las propiedades de los límites:"),
-                ("latex",
-                 rf"\lim_{{x\to {sp.latex(a)}}}f(x)"
-                 rf"={sp.latex(lim_resto)}+0"
-                 rf"={sp.latex(limite)}"),
-                ("texto", "Por lo tanto:"),
-                ("latex",
-                 rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
-                 rf"f(x)={sp.latex(limite)}}}")
-            ]
+        # La cota debe ser positiva.
+        if cota == 0:
+            return None
 
-            return explicacion
+        # El denominador debe tender a infinito.
+        lim_den = calcular_limite(denominador)
 
-        return None
+        if not es_infinito(lim_den):
+            return None
+
+        # La parte restante debe tener un límite finito.
+        cociente_resto = sp.simplify(
+            resto / denominador
+        )
+
+        lim_resto = calcular_limite(cociente_resto)
+
+        if lim_resto.is_finite is not True:
+            return None
+
+        # Comprobamos que la cota dividida entre
+        # el valor absoluto del denominador tienda a cero.
+        lim_cota = calcular_limite(
+            cota / sp.Abs(denominador)
+        )
+
+        if not coincide(lim_cota, 0):
+            return None
+
+        # Comprobamos el resultado final.
+        if not coincide(lim_resto, limite):
+            return None
+
+        # Construimos la explicación.
+        explicacion = [
+            ("texto",
+             "Separamos la expresión en una parte acotada "
+             "y otra parte cuyo límite podemos calcular:"),
+            ("latex",
+             rf"\frac{{{sp.latex(numerador)}}}"
+             rf"{{{sp.latex(denominador)}}}"
+             rf"="
+             rf"\frac{{{sp.latex(resto)}}}"
+             rf"{{{sp.latex(denominador)}}}"
+             rf"+"
+             rf"\frac{{{sp.latex(suma_acotada)}}}"
+             rf"{{{sp.latex(denominador)}}}"),
+            ("texto",
+             "Sabemos que el seno y el coseno están acotados "
+             "entre -1 y 1. Por lo tanto:"),
+            ("latex",
+             rf"\left|{sp.latex(suma_acotada)}\right|"
+             rf"\leq {sp.latex(cota)}"),
+            ("texto",
+             "Dividiendo entre el valor absoluto del denominador:"),
+            ("latex",
+             rf"\left|\frac{{{sp.latex(suma_acotada)}}}"
+             rf"{{{sp.latex(denominador)}}}\right|"
+             rf"\leq"
+             rf"\frac{{{sp.latex(cota)}}}"
+             rf"{{|{sp.latex(denominador)}|}}"),
+            ("texto",
+             "Como el denominador tiende a infinito en valor "
+             "absoluto, el extremo derecho tiende a cero. "
+             "Por el teorema del encaje:"),
+            ("latex",
+             rf"\lim_{{x\to {sp.latex(a)}}}"
+             rf"\frac{{{sp.latex(suma_acotada)}}}"
+             rf"{{{sp.latex(denominador)}}}=0"),
+            ("texto",
+             "Calculamos el límite de la parte restante:"),
+            ("latex",
+             rf"\lim_{{x\to {sp.latex(a)}}}"
+             rf"\frac{{{sp.latex(resto)}}}"
+             rf"{{{sp.latex(denominador)}}}"
+             rf"={sp.latex(lim_resto)}"),
+            ("texto",
+             "Aplicando las propiedades de los límites:"),
+            ("latex",
+             rf"\lim_{{x\to {sp.latex(a)}}}f(x)"
+             rf"={sp.latex(lim_resto)}+0"
+             rf"={sp.latex(limite)}"),
+            ("texto", "Por lo tanto:"),
+            ("latex",
+             rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
+             rf"f(x)={sp.latex(limite)}}}")
+        ]
+
+        return explicacion
 
     except Exception:
         return None
