@@ -29,25 +29,15 @@ st.markdown(r"""
 
 st.write("Para valores y funciones especiales:")
 
-st.write(
-    r"- $\pi:\quad$pi"
-)
-st.write(
-    r"- $e^x:\quad$exp(x)"
-)
-st.write(
-    r"- $\sqrt{x}:\quad$sqrt(x)"
-)
-st.write(
-    r"- $\sqrt[n]{x}:\quad$(x)^(1/n)"
-)
-st.write(
-    r"- $x!:\quad$factorial(x)"
-)
-st.write(
-    r"- Soporta: sin, cos, tan, cot, sec, csc, asin, acos, atan, acot, asec, acsc, sinh, cosh, "
-    r"tanh, coth, sech, csch, asinh, acosh, atanh, acoth, asech, acsch."
-)
+st.markdown(r"""
+- $\pi$: `pi`
+- $e^x$: `exp(x)`
+- $\sqrt{x}$: `sqrt(x)`
+- $\sqrt[n]{x}$: `(x)^(1/n)`
+- $x!$: `factorial(x)`
+
+Soporta: sin, cos, tan, cot, sec, csc, asin, acos, atan, acot, asec, acsc, sinh, cosh, tanh, coth, sech, csch, asinh, acosh, atanh, acoth, asech, acsch.
+""")
 
 
 # Opciones del menú
