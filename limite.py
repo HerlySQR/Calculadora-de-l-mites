@@ -1402,12 +1402,25 @@ def justificar_termino(expr, x, a, direccion="+"):
     """
 
     try:
-        limite = sp.limit(expr, x, a, dir=direccion) \
-            if a not in (sp.oo, -sp.oo) else sp.limit(expr, x, a)
 
-        if limite.has(sp.nan, sp.zoo, sp.oo, -sp.oo):
+        if a in (sp.oo, -sp.oo):
+            limite = sp.limit(expr, x, a)
+
+        elif direccion in ("+-", "ambos", "bilateral"):
+            limite_izq = sp.limit(expr, x, a, dir="-")
+            limite_der = sp.limit(expr, x, a, dir="+")
+
+            if limite_izq != limite_der:
+                return None, None
+
+            limite = limite_izq
+
+        else:
+            limite = sp.limit(expr, x, a, dir=direccion)
+
+        if limite.has(sp.nan, sp.zoo):
             return None, None
-
+        
         # Métodos que ya hemos implementado.
         metodos = [
             justificar_limite_notable,
@@ -1424,22 +1437,19 @@ def justificar_termino(expr, x, a, direccion="+"):
         for metodo in metodos:
             try:
                 if metodo == justificar_lhopital:
-                    justificacion = metodo(
-                        expr, x, a, limite, direccion
-                    )
+                    justificacion = metodo(expr, x, a, limite, direccion)
                 elif metodo == justificar_acotacion:
-                    justificacion = metodo(
-                        expr, x, a, limite, direccion
-                    )
+                    justificacion = metodo(expr, x, a, limite, direccion)
                 else:
-                    justificacion = metodo(
-                        expr, x, a, limite
-                    )
+                    justificacion = metodo(expr, x, a, limite)
                 
                 # Fracciones complejas
-                justificacion = justificar_fraccion_compleja(
-                    expr, x, a, limite
-                )
+                if justificacion is None:
+                    justificacion = justificar_fraccion_compleja(expr, x, a, limite)
+
+                # Límites infinitos cuando x tiende a un punto finito.
+                if justificacion is None:
+                    justificacion = justificar_infinito_punto(expr, x, a, limite, direccion)
 
                 if justificacion is not None:
                     return limite, justificacion
@@ -1478,8 +1488,7 @@ def justificar_suma_resta(funcion, x, a, limite, direccion="+"):
             if justificacion is None:
                 return None
 
-            # Para aplicar la propiedad de la suma,
-            # cada límite debe ser finito.
+            # Para aplicar la propiedad de la suma, cada límite debe ser finito.
             if limite_termino.is_finite is not True:
                 return None
 
@@ -1741,6 +1750,162 @@ def justificar_fraccion_compleja(funcion, x, a, limite):
                 rf"f(x)={sp.latex(limite)}}}"
             )
         ]
+
+        return explicacion
+
+    except Exception:
+        return None
+
+def justificar_infinito_punto(
+    funcion, x, a, limite, direccion="+"
+):
+    try:
+        # Este método es exclusivamente para puntos finitos.
+        if a in (sp.oo, -sp.oo):
+            return None
+
+        a = sp.sympify(a)
+
+        if a.is_finite is not True:
+            return None
+
+        numerador, denominador = sp.fraction(
+            sp.together(funcion)
+        )
+
+        def calcular_limite_lateral(expr, lado):
+            return sp.limit(expr, x, a, dir=lado)
+
+        def coincide(v1, v2):
+            try:
+                return (
+                    v1 == v2
+                    or sp.simplify(v1 - v2) == 0
+                )
+            except Exception:
+                return False
+
+        # Determinamos qué lados debemos estudiar.
+        if direccion in ("+-", "ambos", "bilateral"):
+            lados = ["-", "+"]
+            es_bilateral = True
+        elif direccion in ("-", "+"):
+            lados = [direccion]
+            es_bilateral = False
+        else:
+            return None
+
+        resultados = []
+
+        for lado in lados:
+            lim_num = calcular_limite_lateral(
+                numerador, lado
+            )
+            lim_den = calcular_limite_lateral(
+                denominador, lado
+            )
+
+            # El numerador debe tender a un valor finito distinto de cero.
+            if lim_num.is_finite is not True:
+                return None
+
+            if coincide(lim_num, 0):
+                return None
+
+            # El denominador debe tender a cero.
+            if not coincide(lim_den, 0):
+                return None
+
+            lim_cociente = calcular_limite_lateral(
+                funcion, lado
+            )
+
+            # Nos interesan los límites infinitos.
+            if lim_cociente not in (sp.oo, -sp.oo):
+                return None
+
+            resultados.append(
+                (lado, lim_num, lim_den, lim_cociente)
+            )
+
+        # Para un límite bilateral, ambos lados deben coincidir y ser el mismo infinito.
+        if es_bilateral:
+            limite_izquierdo = resultados[0][3]
+            limite_derecho = resultados[1][3]
+
+            if limite_izquierdo != limite_derecho:
+                return None
+
+            resultado = limite_izquierdo
+
+        else:
+            resultado = resultados[0][3]
+
+        if resultado != limite:
+            return None
+
+        explicacion = []
+
+        explicacion.append((
+            "texto",
+            "Al sustituir directamente, obtenemos una "
+            "expresión cuyo numerador tiende a un valor "
+            "finito distinto de cero y cuyo denominador "
+            "tiende a cero. Estudiamos los límites laterales:"
+        ))
+
+        for lado, lim_num, lim_den, lim_cociente in resultados:
+
+            signo = "+" if lado == "+" else "-"
+
+            explicacion.extend([
+                (
+                    "texto",
+                    "Por la " + (
+                        "derecha:" if lado == "+"
+                        else "izquierda:"
+                    )
+                ),
+                (
+                    "latex",
+                    rf"\lim_{{x\to {sp.latex(a)}^{signo}}}"
+                    rf"{sp.latex(numerador)}"
+                    rf"={sp.latex(lim_num)}"
+                ),
+                (
+                    "latex",
+                    rf"\lim_{{x\to {sp.latex(a)}^{signo}}}"
+                    rf"{sp.latex(denominador)}=0"
+                ),
+                (
+                    "texto",
+                    "Por tanto, el cociente tiene el siguiente "
+                    "comportamiento:"
+                ),
+                (
+                    "latex",
+                    rf"\lim_{{x\to {sp.latex(a)}^{signo}}}"
+                    rf"\frac{{{sp.latex(numerador)}}}"
+                    rf"{{{sp.latex(denominador)}}}"
+                    rf"={sp.latex(lim_cociente)}"
+                )
+            ])
+
+        if es_bilateral:
+            explicacion.append((
+                "texto",
+                "Como los límites laterales coinciden, "
+                "el límite bilateral existe en los reales "
+                "extendidos y es:"
+            ))
+
+        explicacion.extend([
+            (
+                "latex",
+                rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
+                rf"f(x)={sp.latex(resultado)}}}"
+            )
+        ])
 
         return explicacion
 
@@ -2046,12 +2211,51 @@ def ejecutar_limites():
                 f = sp.lambdify(x, funcion, modules = ["numpy"])
 
                 # JUSTIFICACIÓN DEL LÍMITE
-                if tipo_grafica in ("continua", "removible"):
+                if tipo_grafica in ("continua", "removible", "diferentes", "asintota"):
 
                     st.subheader("Justificación matemática")
 
-                    # Combinación de sumas y restas
-                    justificacion = justificar_suma_resta(funcion, x, a, limite)
+                    justificacion = None
+
+                    # CASO 1: ASÍNTOTA VERTICAL
+                    if tipo_grafica == "asintota":
+
+                        explicaciones = []
+
+                        # Límite por la izquierda
+                        if limite_izquierdo in (sp.oo, -sp.oo):
+
+                            just_izq = justificar_infinito_punto(
+                                funcion, x, a, limite_izquierdo, "-"
+                            )
+
+                            if just_izq is not None:
+                                explicaciones.append(
+                                    ("texto", "**Estudio por la izquierda:**")
+                                )
+                                explicaciones.extend(just_izq)
+
+                        # Límite por la derecha
+                        if limite_derecho in (sp.oo, -sp.oo):
+
+                            just_der = justificar_infinito_punto(
+                                funcion, x, a, limite_derecho, "+"
+                            )
+
+                            if just_der is not None:
+                                explicaciones.append(
+                                    ("texto", "**Estudio por la derecha:**")
+                                )
+                                explicaciones.extend(just_der)
+
+                        if explicaciones:
+                            justificacion = explicaciones
+
+                    # CASO 2: OTROS TIPOS DE LÍMITES
+                    else:
+                        justificacion = justificar_suma_resta(
+                            funcion, x, a, limite
+                        )
 
                     # Limite notable
                     if justificacion is None:
