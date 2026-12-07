@@ -173,11 +173,7 @@ def justificar_criterio_cociente(termino, n):
             ])
             return "diverge", justificacion
 
-        justificacion.extend([
-            ("texto", "Como $L=1$, el criterio del cociente no permite determinar la convergencia o divergencia de la serie."),
-        ])
-
-        return "indeterminado", justificacion
+        return None, None
 
     except Exception:
         return None, None
@@ -220,11 +216,7 @@ def justificar_criterio_raiz(termino, n):
             ])
             return "diverge", justificacion
 
-        justificacion.extend([
-            ("texto", "Como $L=1$, el criterio de la raíz no permite determinar la convergencia o divergencia de la serie."),
-        ])
-
-        return "indeterminado", justificacion
+        return None, None
 
     except Exception:
         return None, None
@@ -343,59 +335,103 @@ def justificar_criterio_integral(termino, n, n0):
     except Exception:
         return None, None
 
-def analizar_convergencia_serie(termino, n, n0):
+def justificar_criterio_leibniz(termino, n, n0):
 
-    metodos = [
-        justificar_serie_geometrica,
-        justificar_serie_armonica,
-        justificar_criterio_cociente,
-        justificar_criterio_raiz,
-    ]
+    try:
+        x = sp.Symbol("x", real=True)
 
-    ultima_indeterminada = None
+        # Cociente entre términos consecutivos
+        razon = sp.simplify(
+            termino.subs(n, n + 1) / termino
+        )
 
-    for metodo in metodos:
+        intervalo_n = sp.Interval(n0, sp.oo)
 
-        if metodo in (
-            justificar_serie_geometrica,
-            justificar_serie_armonica
-        ):
-            estado, justificacion = metodo(termino, n, n0)
+        # Comprobar que los signos alternan
+        alterna = sp.solve_univariate_inequality(
+            razon < 0, n, relational=False
+        )
 
-        else:
-            estado, justificacion = metodo(termino, n)
+        if intervalo_n.is_subset(alterna) is not True:
+            return None, None
 
-        if justificacion is None:
-            continue
+        # Calcular la magnitud suponiendo n positivo
+        magnitud = sp.simplify(
+            sp.sqrt(termino**2)
+        )
 
-        if estado == "indeterminado":
-            ultima_indeterminada = (estado, justificacion)
-            continue
+        b_x = sp.simplify(
+            magnitud.subs(n, x)
+        )
 
-        return estado, justificacion
+        b_x = sp.refine(
+            b_x,
+            sp.Q.positive(x)
+        )
 
-    if ultima_indeterminada is not None:
-        return ultima_indeterminada
+        intervalo_x = sp.Interval(n0, sp.oo)
 
-    return None, None
+        # Comprobar positividad
+        positivo = sp.solve_univariate_inequality(
+            b_x > 0, x, relational=False
+        )
+
+        if intervalo_x.is_subset(positivo) is not True:
+            return None, None
+
+        # Comprobar que es decreciente
+        derivada = sp.simplify(sp.diff(b_x, x))
+
+        decreciente = sp.solve_univariate_inequality(
+            derivada <= 0, x, relational=False
+        )
+
+        if intervalo_x.is_subset(decreciente) is not True:
+            return None, None
+
+        # Comprobar límite cero
+        limite = sp.limit(b_x, x, sp.oo)
+
+        if limite != 0:
+            return None, None
+
+        justificacion = [
+            ("texto", "Aplicamos el **criterio de Leibniz** para series alternadas."),
+            ("latex", rf"\sum_{{n={n0}}}^{{\infty}} {sp.latex(termino)}"),
+            ("texto", "Los términos alternan de signo, pues el cociente entre términos consecutivos es negativo:"),
+            ("latex", rf"\frac{{u_{{n+1}}}}{{u_n}}={sp.latex(razon)}<0"),
+            ("texto", "Consideramos la magnitud de los términos:"),
+            ("latex", rf"a_n={sp.latex(b_x)}"),
+            ("texto", "Esta magnitud es positiva y decreciente:"),
+            ("latex", rf"a_n>0,\qquad a_n'={sp.latex(derivada)}\leq 0"),
+            ("texto", "Además, su límite es cero:"),
+            ("latex", rf"\lim_{{n\to\infty}}a_n={sp.latex(limite)}=0"),
+            ("texto", "Se cumplen las condiciones del criterio de Leibniz. Por tanto, la serie converge.")
+        ]
+
+        return "convergente", justificacion
+
+    except Exception:
+        return None, None
 
 def justificar_serie(termino, n, n0):
 
     criterios = [
         justificar_serie_geometrica,
+        justificar_criterio_leibniz,
         justificar_serie_armonica,
         justificar_criterio_cociente,
         justificar_criterio_raiz,
-        justificar_criterio_integral,
-        # Aquí añadiremos los demás criterios.
+        justificar_criterio_integral
     ]
 
     for criterio in criterios:
-
         try:
             if criterio in (
+                justificar_criterio_leibniz,
                 justificar_serie_armonica,
-                justificar_serie_geometrica
+                justificar_serie_geometrica,
+                justificar_criterio_integral
             ):
                 estado, justificacion = criterio(termino, n, n0)
 
@@ -405,7 +441,7 @@ def justificar_serie(termino, n, n0):
             if justificacion is not None:
                 return estado, justificacion
 
-        except Exception:
+        except Exception as e:
             continue
 
     return None, None
