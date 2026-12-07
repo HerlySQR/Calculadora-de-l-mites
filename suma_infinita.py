@@ -12,6 +12,261 @@ opciones_N = [
     100000, 200000, 500000, 1000000
 ]
 
+def comparar_con_uno(valor):
+    """
+    Compara un valor simbólico con 1. Devuelve: 'menor', 'igual', 'mayor' o None.
+    """
+    try:
+        valor = sp.simplify(valor)
+
+        if valor == sp.oo:
+            return "mayor"
+
+        diferencia = sp.simplify(valor - 1)
+
+        if diferencia.is_negative:
+            return "menor"
+
+        if diferencia.is_zero:
+            return "igual"
+
+        if diferencia.is_positive:
+            return "mayor"
+
+    except Exception:
+        pass
+
+    return None
+
+
+def justificar_serie_geometrica(termino, n, n0):
+    """
+    Reconoce series geométricas mediante el cociente a_(n+1)/a_n.
+    """
+    try:
+        if sp.simplify(termino) == 0:
+            return "converge", [
+                ("texto", "Todos los términos son cero. Por tanto, la serie converge."),
+            ]
+
+        razon = sp.simplify(
+            termino.subs(n, n + 1) / termino
+        )
+
+        # El cociente debe ser constante
+        if razon.has(n):
+            return None, None
+
+        if razon.has(sp.nan, sp.zoo, sp.oo, -sp.oo):
+            return None, None
+
+        razon_absoluta = sp.simplify(sp.Abs(razon))
+        comparacion = comparar_con_uno(razon_absoluta)
+
+        if comparacion is None:
+            return None, None
+
+        primer_termino = sp.simplify(termino.subs(n, n0))
+
+        justificacion = [
+            ("texto", "**Criterio de la serie geométrica:**"),
+            ("texto", "Calculamos el cociente entre dos términos consecutivos:"),
+            ("latex", r"\frac{a_{n+1}}{a_n} = " + sp.latex(razon)),
+            ("texto", "Como el cociente es constante, estamos ante una serie geométrica."),
+            ("texto", "Su razón es:"),
+            ("latex", r"r = " + sp.latex(razon)),
+            ("texto", "La serie geométrica converge absolutamente si y solo si $|r|<1$."),
+            ("latex", r"|r| = " + sp.latex(razon_absoluta)),
+        ]
+
+        if comparacion == "menor":
+            suma = sp.simplify(
+                primer_termino / (1 - razon)
+            )
+
+            justificacion.extend([
+                ("texto", "Como $|r|<1$, la serie geométrica converge absolutamente."),
+                ("texto", "Su suma es:"),
+                ("latex", r"S = \frac{a_{n_0}}{1-r} = " + sp.latex(suma)),
+            ])
+
+            return "converge", justificacion
+
+        justificacion.extend([
+            ("texto", "Como $|r|\\geq 1$, la serie geométrica diverge."),
+            ("texto", "En este caso, sus términos no tienden a cero, por lo que no puede converger."),
+        ])
+
+        return "diverge", justificacion
+
+    except Exception:
+        return None, None
+
+
+def justificar_serie_armonica(termino, n, n0):
+    """
+    Reconoce la serie armónica 1/n.
+    """
+    try:
+        if sp.simplify(termino - 1/n) != 0:
+            return None, None
+
+        justificacion = [
+            ("texto", "**Criterio de la serie armónica:**"),
+            ("latex", r"\sum_{n=1}^{\infty}\frac{1}{n}"),
+            ("texto", "Esta es la serie armónica, cuya divergencia podemos demostrar mediante agrupación de términos."),
+            ("texto", "Tomemos un entero $N\\geq n_0$ y consideremos los siguientes términos:"),
+            ("latex", r"\sum_{n=N+1}^{2N}\frac{1}{n}"),
+            ("texto", "Como todos los términos son positivos y $n\\leq 2N$ en este intervalo, tenemos:"),
+            ("latex", r"\sum_{n=N+1}^{2N}\frac{1}{n}"
+                     r"\geq \underbrace{\frac{1}{2N}+\cdots+\frac{1}{2N}}_{N\text{ términos}}"
+                     r"=\frac{N}{2N}=\frac12"),
+            ("texto", "Por tanto, las colas de la serie no pueden hacerse arbitrariamente pequeñas."),
+            ("texto", "Tomando $\\varepsilon_0=\\frac12$, no se cumple el criterio de Cauchy para la convergencia."),
+            ("latex", r"\boxed{\sum_{n=1}^{\infty}\frac1n\text{ diverge}}"),
+        ]
+
+        return "diverge", justificacion
+
+    except Exception:
+        return None, None
+
+
+def justificar_criterio_cociente(termino, n):
+    """
+    Aplica el criterio del cociente o de D'Alembert.
+    """
+    try:
+        cociente = sp.simplify(
+            sp.Abs(
+                termino.subs(n, n + 1) / termino
+            )
+        )
+
+        limite = sp.simplify(
+            sp.limit(cociente, n, sp.oo)
+        )
+
+        if limite.has(sp.nan, sp.zoo) or limite == -sp.oo:
+            return None, None
+
+        comparacion = comparar_con_uno(limite)
+
+        if comparacion is None:
+            return None, None
+
+        justificacion = [
+            ("texto", "**Criterio del cociente o de D'Alembert:**"),
+            ("texto", "Calculamos el cociente entre términos consecutivos y su límite:"),
+            ("latex", r"L=\lim_{n\to\infty}\left|\frac{a_{n+1}}{a_n}\right|"),
+            ("latex", r"L=" + sp.latex(limite)),
+        ]
+
+        if comparacion == "menor":
+            justificacion.extend([
+                ("texto", "Como $L<1$, por el criterio del cociente, la serie converge absolutamente."),
+            ])
+            return "converge", justificacion
+
+        if comparacion == "mayor":
+            justificacion.extend([
+                ("texto", "Como $L>1$, por el criterio del cociente, la serie diverge."),
+            ])
+            return "diverge", justificacion
+
+        justificacion.extend([
+            ("texto", "Como $L=1$, el criterio del cociente no permite determinar la convergencia o divergencia de la serie."),
+        ])
+
+        return "indeterminado", justificacion
+
+    except Exception:
+        return None, None
+
+
+def justificar_criterio_raiz(termino, n):
+    """
+    Aplica el criterio de la raíz o de Cauchy.
+    """
+    try:
+        expresion = sp.Abs(termino)**(1/n)
+
+        limite = sp.simplify(
+            sp.limit(expresion, n, sp.oo)
+        )
+
+        if limite.has(sp.nan, sp.zoo) or limite == -sp.oo:
+            return None, None
+
+        comparacion = comparar_con_uno(limite)
+
+        if comparacion is None:
+            return None, None
+
+        justificacion = [
+            ("texto", "**Criterio de la raíz o de Cauchy:**"),
+            ("texto", "Calculamos la raíz n-ésima del valor absoluto del término general:"),
+            ("latex", r"L=\lim_{n\to\infty}\sqrt[n]{|a_n|}"),
+            ("latex", r"L=" + sp.latex(limite)),
+        ]
+
+        if comparacion == "menor":
+            justificacion.extend([
+                ("texto", "Como $L<1$, por el criterio de la raíz, la serie converge absolutamente."),
+            ])
+            return "converge", justificacion
+
+        if comparacion == "mayor":
+            justificacion.extend([
+                ("texto", "Como $L>1$, por el criterio de la raíz, la serie diverge."),
+            ])
+            return "diverge", justificacion
+
+        justificacion.extend([
+            ("texto", "Como $L=1$, el criterio de la raíz no permite determinar la convergencia o divergencia de la serie."),
+        ])
+
+        return "indeterminado", justificacion
+
+    except Exception:
+        return None, None
+
+def analizar_convergencia_serie(termino, n, n0):
+
+    metodos = [
+        justificar_serie_geometrica,
+        justificar_serie_armonica,
+        justificar_criterio_cociente,
+        justificar_criterio_raiz,
+    ]
+
+    ultima_indeterminada = None
+
+    for metodo in metodos:
+
+        if metodo in (
+            justificar_serie_geometrica,
+            justificar_serie_armonica
+        ):
+            estado, justificacion = metodo(termino, n, n0)
+
+        else:
+            estado, justificacion = metodo(termino, n)
+
+        if justificacion is None:
+            continue
+
+        if estado == "indeterminado":
+            ultima_indeterminada = (estado, justificacion)
+            continue
+
+        return estado, justificacion
+
+    if ultima_indeterminada is not None:
+        return ultima_indeterminada
+
+    return None, None
+
 def ejecutar_sumas_infinitas():
     st.header("Sumas infinitas")
     st.write("Estudia el comportamiento de una serie mediante sus sumas parciales y observa si parecen converger.")
@@ -60,7 +315,7 @@ def ejecutar_sumas_infinitas():
 
             try:
                 with np.errstate(divide = "ignore", invalid = "ignore", over = "ignore"):
-                    terminos = np.asarray(funcion_numerica(indices))
+                    terminos = np.asarray(funcion_numerica(indices.astype(float)))
 
                     terminos = np.broadcast_to(terminos, indices.shape).astype(float)
 
@@ -104,7 +359,7 @@ def ejecutar_sumas_infinitas():
             # 2. CALCULAR LOS TÉRMINOS NUMÉRICOS
 
             with np.errstate(divide = "ignore", invalid = "ignore", over = "ignore"):
-                terminos = np.asarray(funcion_numerica(indices))
+                terminos = np.asarray(funcion_numerica(indices.astype(float)))
                 terminos = np.broadcast_to(terminos, indices.shape).astype(float)
 
             # SUMAS PARCIALES
@@ -172,6 +427,44 @@ def ejecutar_sumas_infinitas():
             r"}^{\infty} \left(" +
             sp.latex(termino) + r"\right)"
         )
+
+        # JUSTIFICACIÓN DE LA CONVERGENCIA O DIVERGENCIA
+        st.subheader("Justificación de la convergencia o divergencia")
+
+        estado, justificacion = analizar_convergencia_serie(
+            termino,
+            sp.Symbol("n", integer=True),
+            datos["n0"]
+        )
+
+        if justificacion is None:
+
+            st.info(
+                "No se pudo identificar un criterio de convergencia "
+                "o divergencia para esta serie."
+            )
+
+        else:
+
+            if estado == "converge":
+                st.success("La serie converge.")
+
+            elif estado == "diverge":
+                st.error("La serie diverge.")
+
+            elif estado == "indeterminado":
+                st.warning(
+                    "El criterio aplicado no permite determinar "
+                    "la convergencia o divergencia."
+                )
+
+            for tipo, contenido in justificacion:
+
+                if tipo == "texto":
+                    st.markdown(contenido)
+
+                elif tipo == "latex":
+                    st.latex(contenido)
 
         # RESULTADO SIMBÓLICO
         st.subheader("Resultado de la suma infinita")

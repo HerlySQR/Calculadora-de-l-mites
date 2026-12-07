@@ -2423,6 +2423,10 @@ def ejecutar_apendice():
             )
 
             st.write(
+                "Aunque en otros lugares a esto se llama el criterio de Cauchy."
+            )
+
+            st.write(
                 r"Sean las series $\sum_{n=0}^{\infty} a_n = M$ y $\sum_{n=0}^{\infty} b_n = N$ convergentes, estas cumplen las siguientes propiedades:"
             )
 
@@ -2684,4 +2688,19 @@ def ejecutar_apendice():
                 r"entonces la suma $\sum_{n=1}^{\infty} f(n)$ comparte la convergencia de dicha integral."
             )
 
+            st.write(
+                "# Criterio de Leibninz"
+            )
+
+            st.write(
+                r"Si la sucesión $(a_n)$ es monótona y $\lim_{n\to\infty} a_n = 0$, entonces la serie:"
+            )
+
+            st.latex(
+                r"\sum_{n=0}^{\infty} (-1)^{n}a_n"
+            )
+
+            st.write(
+                "converge, aunque no necesariamente converge absolutamente."
+            )
 
