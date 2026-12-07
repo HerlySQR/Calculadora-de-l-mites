@@ -1155,6 +1155,127 @@ def justificar_finito_infinito(funcion, x, a, limite, direccion="+"):
     except Exception:
         return None
 
+def justificar_acotacion(funcion, x, a, limite, direccion="+"):
+    try:
+        numerador, denominador = sp.fraction(
+            sp.together(funcion)
+        )
+
+        def calcular_limite(expr):
+            if a in (sp.oo, -sp.oo):
+                return sp.limit(expr, x, a)
+            return sp.limit(expr, x, a, dir=direccion)
+
+        def coincide(valor, esperado):
+            try:
+                return (
+                    valor == esperado
+                    or sp.simplify(valor - esperado) == 0
+                )
+            except Exception:
+                return False
+
+        # Buscamos funciones seno o coseno.
+        candidatos = []
+
+        for nodo in numerador.atoms(sp.sin, sp.cos):
+            candidatos.append(nodo)
+
+        for acotada in candidatos:
+
+            # Separamos la parte acotada del numerador.
+            resto = sp.expand(numerador - acotada)
+
+            # Evitamos expresiones con más funciones trigonométricas que todavía no estamos tratando.
+            if resto.has(sp.sin, sp.cos):
+                continue
+
+            # El denominador debe tender a infinito.
+            lim_den = calcular_limite(denominador)
+
+            if lim_den not in (sp.oo, -sp.oo):
+                continue
+
+            # La parte restante debe tener un límite finito.
+            cociente_resto = sp.simplify(resto / denominador)
+            lim_resto = calcular_limite(cociente_resto)
+
+            if lim_resto.is_finite is not True:
+                continue
+
+            # Comprobamos que 1/|denominador| tienda a cero.
+            lim_cota = calcular_limite(
+                1 / sp.Abs(denominador)
+            )
+
+            if not coincide(lim_cota, 0):
+                continue
+
+            # El límite de la función original debe coincidir.
+            if not coincide(lim_resto, limite):
+                continue
+
+            explicacion = [
+                ("texto",
+                 "Separamos la expresión en dos partes: "
+                 "una parte que tiene límite finito y otra "
+                 "que contiene una función trigonométrica acotada."),
+                ("latex",
+                 rf"\frac{{{sp.latex(numerador)}}}"
+                 rf"{{{sp.latex(denominador)}}}"
+                 rf"="
+                 rf"\frac{{{sp.latex(resto)}}}"
+                 rf"{{{sp.latex(denominador)}}}"
+                 rf"+"
+                 rf"\frac{{{sp.latex(acotada)}}}"
+                 rf"{{{sp.latex(denominador)}}}"),
+                ("texto",
+                 "Sabemos que el seno y el coseno están acotados "
+                 "entre -1 y 1. Por lo tanto:"),
+                ("latex",
+                 rf"-1\leq {sp.latex(acotada)}\leq 1"),
+                ("texto",
+                 "Tomando valores absolutos y dividiendo entre "
+                 "el valor absoluto del denominador:"),
+                ("latex",
+                 rf"\left|\frac{{{sp.latex(acotada)}}}"
+                 rf"{{{sp.latex(denominador)}}}\right|"
+                 rf"\leq"
+                 rf"\frac{{1}}{{|{sp.latex(denominador)}|}}"),
+                ("texto",
+                 "Como el denominador tiende a infinito en valor "
+                 "absoluto, el extremo derecho tiende a cero. "
+                 "Por el teorema del encaje:"),
+                ("latex",
+                 rf"\lim_{{x\to {sp.latex(a)}}}"
+                 rf"\frac{{{sp.latex(acotada)}}}"
+                 rf"{{{sp.latex(denominador)}}}=0"),
+                ("texto",
+                 "Ahora calculamos el límite de la parte restante:"),
+                ("latex",
+                 rf"\lim_{{x\to {sp.latex(a)}}}"
+                 rf"\frac{{{sp.latex(resto)}}}"
+                 rf"{{{sp.latex(denominador)}}}"
+                 rf"={sp.latex(lim_resto)}"),
+                ("texto",
+                 "Aplicando las propiedades de los límites:"),
+                ("latex",
+                 rf"\lim_{{x\to {sp.latex(a)}}}f(x)"
+                 rf"={sp.latex(lim_resto)}+0"
+                 rf"={sp.latex(limite)}"),
+                ("texto", "Por lo tanto:"),
+                ("latex",
+                 rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
+                 rf"f(x)={sp.latex(limite)}}}")
+            ]
+
+            return explicacion
+
+        return None
+
+    except Exception:
+        return None
+
 def ejecutar_limites():
     st.header("Límites")
     st.write("Introduce una función y el valor al que se aproxima x.")
@@ -1243,6 +1364,10 @@ def ejecutar_limites():
                 # Finito / infinito y finito * infinito
                 if justificacion is None:
                     justificacion = justificar_finito_infinito(funcion, x, a, limite)
+
+                # Justificación por acotación y teorema del encaje
+                if justificacion is None:
+                    justificacion = justificar_acotacion(funcion, x, a, limite)
 
                 # L' Hopital
                 if justificacion is None:
