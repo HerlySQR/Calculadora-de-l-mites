@@ -102,7 +102,6 @@ def justificar_serie_geometrica(termino, n, n0):
     except Exception:
         return None, None
 
-
 def justificar_serie_armonica(termino, n, n0):
     """
     Reconoce la serie armónica 1/n.
@@ -183,7 +182,6 @@ def justificar_criterio_cociente(termino, n):
     except Exception:
         return None, None
 
-
 def justificar_criterio_raiz(termino, n):
     """
     Aplica el criterio de la raíz o de Cauchy.
@@ -231,6 +229,120 @@ def justificar_criterio_raiz(termino, n):
     except Exception:
         return None, None
 
+def justificar_criterio_integral(termino, n, n0):
+
+    x = sp.Symbol("x", real=True)
+
+    # Convertir el término general en una función continua
+    f = sp.simplify(termino.subs(n, x))
+
+    intervalo = sp.Interval(n0, sp.oo)
+
+    try:
+        # 1. Comprobar continuidad
+        dominio = sp.calculus.util.continuous_domain(
+            f, x, sp.S.Reals
+        )
+
+        if intervalo.is_subset(dominio) is not True:
+            return None, None
+
+        # 2. Comprobar que f(x) >= 0
+        conjunto_positivo = sp.solve_univariate_inequality(
+            f >= 0, x, relational=False
+        )
+
+        if intervalo.is_subset(conjunto_positivo) is not True:
+            return None, None
+
+        # 3. Comprobar que f es decreciente
+        derivada = sp.simplify(sp.diff(f, x))
+
+        conjunto_decreciente = sp.solve_univariate_inequality(
+            derivada <= 0, x, relational=False
+        )
+
+        if intervalo.is_subset(conjunto_decreciente) is not True:
+            return None, None
+
+        # 4. Calcular la integral impropia
+        integral = sp.integrate(f, (x, n0, sp.oo))
+
+        if integral.has(sp.Integral, sp.nan, sp.zoo):
+            return None, None
+
+        if integral.is_finite is True:
+            estado = "convergente"
+
+        elif integral == sp.oo:
+            estado = "divergente"
+
+        else:
+            return None, None
+
+        # 5. Construir la justificación
+        justificacion = [
+            (
+                "texto",
+                "Aplicamos el **criterio de la integral**."
+            ),
+            (
+                "texto",
+                "Definimos la función continua asociada:"
+            ),
+            (
+                "latex",
+                rf"f(x)={sp.latex(f)}"
+            ),
+            (
+                "texto",
+                "Comprobamos las condiciones del criterio:"
+            ),
+            (
+                "latex",
+                rf"f(x)\geq 0,\qquad x\geq {n0}"
+            ),
+            (
+                "latex",
+                rf"f'(x)={sp.latex(derivada)}\leq 0,\qquad x\geq {n0}"
+            ),
+            (
+                "texto",
+                "Por tanto, la función es positiva, continua y decreciente en el intervalo considerado."
+            ),
+            (
+                "texto",
+                "Calculamos la integral impropia:"
+            ),
+            (
+                "latex",
+                rf"\int_{{{n0}}}^{{\infty}} {sp.latex(f)}\,dx"
+                rf"={sp.latex(integral)}"
+            )
+        ]
+
+        if estado == "convergente":
+            justificacion.append(
+                (
+                    "texto",
+                    "Como la integral impropia converge, "
+                    "la serie también converge por el criterio de la integral."
+                )
+            )
+        else:
+            justificacion.append(
+                (
+                    "texto",
+                    "Como la integral impropia diverge, "
+                    "la serie también diverge por el criterio de la integral."
+                )
+            )
+
+        return estado, justificacion
+
+    except Exception:
+        return None, None
+
 def analizar_convergencia_serie(termino, n, n0):
 
     metodos = [
@@ -267,6 +379,37 @@ def analizar_convergencia_serie(termino, n, n0):
 
     return None, None
 
+def justificar_serie(termino, n, n0):
+
+    criterios = [
+        justificar_serie_geometrica,
+        justificar_serie_armonica,
+        justificar_criterio_cociente,
+        justificar_criterio_raiz,
+        justificar_criterio_integral,
+        # Aquí añadiremos los demás criterios.
+    ]
+
+    for criterio in criterios:
+
+        try:
+            if criterio in (
+                justificar_serie_armonica,
+                justificar_serie_geometrica
+            ):
+                estado, justificacion = criterio(termino, n, n0)
+
+            else:
+                estado, justificacion = criterio(termino, n)
+
+            if justificacion is not None:
+                return estado, justificacion
+
+        except Exception:
+            continue
+
+    return None, None
+
 def ejecutar_sumas_infinitas():
     st.header("Sumas infinitas")
     st.write("Estudia el comportamiento de una serie mediante sus sumas parciales y observa si parecen converger.")
@@ -286,11 +429,14 @@ def ejecutar_sumas_infinitas():
             index = 6,  # Valor predeterminado: 100
             key = "N_max_serie"
         )
+     
+    N = int(N_max)
+
+    # VARIABLE SIMBÓLICA
+    n = sp.Symbol("n", integer=True)
 
     if st.button("Analizar serie", type = "primary", key = "analizar_serie"):
         try:
-            # VARIABLE SIMBÓLICA
-            n = sp.Symbol("n", integer=True)
 
             # INTERPRETAR EL TÉRMINO GENERAL
             termino = sp.sympify(
@@ -299,7 +445,6 @@ def ejecutar_sumas_infinitas():
             )
 
             n0 = int(indice_inicial)
-            N = int(N_max)
 
             if N < n0:
                 st.error("El último índice N debe ser mayor o igual que el primer índice n₀.")
@@ -428,35 +573,15 @@ def ejecutar_sumas_infinitas():
             sp.latex(termino) + r"\right)"
         )
 
-        # JUSTIFICACIÓN DE LA CONVERGENCIA O DIVERGENCIA
-        st.subheader("Justificación de la convergencia o divergencia")
+        # JUSTIFICACIÓN DE CONVERGENCIA
 
-        estado, justificacion = analizar_convergencia_serie(
-            termino,
-            sp.Symbol("n", integer=True),
-            datos["n0"]
+        st.subheader("Justificación de convergencia")
+
+        estado, justificacion = justificar_serie(
+            termino, n, datos["n0"]
         )
 
-        if justificacion is None:
-
-            st.info(
-                "No se pudo identificar un criterio de convergencia "
-                "o divergencia para esta serie."
-            )
-
-        else:
-
-            if estado == "converge":
-                st.success("La serie converge.")
-
-            elif estado == "diverge":
-                st.error("La serie diverge.")
-
-            elif estado == "indeterminado":
-                st.warning(
-                    "El criterio aplicado no permite determinar "
-                    "la convergencia o divergencia."
-                )
+        if justificacion is not None:
 
             for tipo, contenido in justificacion:
 
@@ -465,6 +590,12 @@ def ejecutar_sumas_infinitas():
 
                 elif tipo == "latex":
                     st.latex(contenido)
+
+        else:
+            st.info(
+                "No se encontró un criterio de convergencia "
+                "que permita justificar la serie."
+            )
 
         # RESULTADO SIMBÓLICO
         st.subheader("Resultado de la suma infinita")
