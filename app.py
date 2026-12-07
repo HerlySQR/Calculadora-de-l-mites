@@ -20,41 +20,41 @@ st.write("Explora funciones, límites, derivadas, integrales y series.")
 st.write("Para operaciones básicas:")
 
 st.markdown(
-    r"- $1+2:~$1+2"
+    r"- $1+2:\quad$1+2"
 )
 
 st.markdown(
-    r"- $1-2:~$1-2"
+    r"- $1-2:\quad$1-2"
 )
 
 st.markdown(
-    r"- $1\times 2:~$1*2"
+    r"- $1\times 2:\quad$1*2"
 )
 
 st.markdown(
-    r"- $\frac{1}{2}:~$1/2"
+    r"- $\frac{1}{2}:\quad$1/2"
 )
 
 st.markdown(
-    r"- $2^3:~$2^3 o 2**3"
+    r"- $2^3:\quad$2^3 o 2**3"
 )
 
 st.write("Para valores y funciones especiales:")
 
 st.write(
-    r"- $\pi:~$pi"
+    r"- $\pi:\quad$pi"
 )
 st.write(
-    r"- $e^x:~$exp(x)"
+    r"- $e^x:\quad$exp(x)"
 )
 st.write(
-    r"- $\sqrt{x}:~$sqrt(x)"
+    r"- $\sqrt{x}:\quad$sqrt(x)"
 )
 st.write(
-    r"- $\sqrt[n]{x}:~$(x)^(1/n)"
+    r"- $\sqrt[n]{x}:\quad$(x)^(1/n)"
 )
 st.write(
-    r"- $x!:~$factorial(x)"
+    r"- $x!:\quad$factorial(x)"
 )
 st.write(
     r"- Soporta: sin, cos, tan, cot, sec, csc, asin, acos, atan, acot, asec, acsc, sinh, cosh, "
