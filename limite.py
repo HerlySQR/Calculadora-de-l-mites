@@ -1396,6 +1396,169 @@ def justificar_acotacion(funcion, x, a, limite):
     except Exception:
         return None
 
+def justificar_termino(expr, x, a, direccion="+"):
+    """
+    Intenta justificar el límite de un término utilizando los métodos ya implementados.
+    """
+
+    try:
+        limite = sp.limit(expr, x, a, dir=direccion) \
+            if a not in (sp.oo, -sp.oo) else sp.limit(expr, x, a)
+
+        if limite.has(sp.nan, sp.zoo, sp.oo, -sp.oo):
+            return None, None
+
+        # Métodos que ya hemos implementado.
+        metodos = [
+            justificar_limite_notable,
+            justificar_mayor_potencia,
+            justificar_conjugado,
+            justificar_lhopital,
+            justificar_acotacion,
+            justificar_finito_infinito,
+            justificar_factorizacion,
+            justificar_racionalizacion,
+            justificar_sustitucion,
+        ]
+
+        for metodo in metodos:
+            try:
+                if metodo == justificar_lhopital:
+                    justificacion = metodo(
+                        expr, x, a, limite, direccion
+                    )
+                elif metodo == justificar_acotacion:
+                    justificacion = metodo(
+                        expr, x, a, limite, direccion
+                    )
+                else:
+                    justificacion = metodo(
+                        expr, x, a, limite
+                    )
+
+                if justificacion is not None:
+                    return limite, justificacion
+
+            except Exception:
+                continue
+
+        return None, None
+
+    except Exception:
+        return None, None
+
+def justificar_suma_resta(funcion, x, a, limite, direccion="+"):
+    try:
+        # Expandimos la expresión para separar sus términos.
+        expresion = sp.expand(funcion)
+
+        if not expresion.is_Add:
+            return None
+
+        terminos = sp.Add.make_args(expresion)
+
+        if len(terminos) < 2:
+            return None
+
+        resultados = []
+        justificaciones = []
+
+        # Justificamos cada término individualmente.
+        for termino in terminos:
+
+            limite_termino, justificacion = justificar_termino(
+                termino, x, a, direccion
+            )
+
+            if justificacion is None:
+                return None
+
+            # Para aplicar la propiedad de la suma,
+            # cada límite debe ser finito.
+            if limite_termino.is_finite is not True:
+                return None
+
+            resultados.append(limite_termino)
+            justificaciones.append(
+                (termino, limite_termino, justificacion)
+            )
+
+        # Sumamos los límites obtenidos.
+        resultado = sp.simplify(sum(resultados))
+
+        # Comprobamos que coincida con el límite original.
+        if sp.simplify(resultado - limite) != 0:
+            return None
+
+        explicacion = [
+            (
+                "texto",
+                "Descomponemos la expresión en una suma "
+                "de términos y calculamos sus límites "
+                "individualmente:"
+            ),
+            (
+                "latex",
+                rf"\lim_{{x\to {sp.latex(a)}}}"
+                rf"\left({sp.latex(expresion)}\right)"
+            )
+        ]
+
+        # Incorporamos las justificaciones parciales.
+        for i, (termino, limite_termino, justificacion) in enumerate(
+            justificaciones
+        ):
+
+            explicacion.append(
+                (
+                    "texto",
+                    f"**Término {i + 1}:**"
+                )
+            )
+
+            # Evitamos repetir la conclusión individual que utiliza la notación f(x).
+            if (
+                len(justificacion) >= 2
+                and justificacion[-2][1] == "Por lo tanto:"
+            ):
+                justificacion = justificacion[:-2]
+
+            explicacion.extend(justificacion)
+
+        # Combinamos los límites.
+        explicacion.extend([
+            (
+                "texto",
+                "Como todos los límites individuales existen "
+                "y son finitos, podemos aplicar la propiedad "
+                "de la suma de límites:"
+            ),
+            (
+                "latex",
+                rf"\lim_{{x\to {sp.latex(a)}}}"
+                rf"\left({sp.latex(expresion)}\right)"
+                rf"="
+                + "+".join(
+                    sp.latex(v) for v in resultados
+                )
+                + rf"={sp.latex(resultado)}"
+            ),
+            (
+                "texto",
+                "Por lo tanto:"
+            ),
+            (
+                "latex",
+                rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
+                rf"f(x)={sp.latex(limite)}}}"
+            )
+        ])
+
+        return explicacion
+
+    except Exception:
+        return None
+
 def ejecutar_limites():
     st.header("Límites")
     st.write("Introduce una función y el valor al que se aproxima x.")
@@ -1470,8 +1633,12 @@ def ejecutar_limites():
 
                 st.subheader("Justificación matemática")
 
+                # Combinación de sumas y restas
+                justificacion = justificar_suma_resta(funcion, x, a, limite)
+
                 # Limite notable
-                justificacion = justificar_limite_notable(funcion, x, a, limite)
+                if justificacion is None:
+                    justificacion = justificar_limite_notable(funcion, x, a, limite)
 
                 # División por la mayor potencia
                 if justificacion is None:
@@ -1695,8 +1862,12 @@ def ejecutar_limites():
 
                     st.subheader("Justificación matemática")
 
+                    # Combinación de sumas y restas
+                    justificacion = justificar_suma_resta(funcion, x, a, limite)
+
                     # Limite notable
-                    justificacion = justificar_limite_notable(funcion, x, a, limite)
+                    if justificacion is None:
+                        justificacion = justificar_limite_notable(funcion, x, a, limite)
                     
                     # Sustitución directa
                     if justificacion is None:
