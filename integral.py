@@ -294,38 +294,44 @@ def ejecutar_integrales():
     funcion_texto = st.text_input("Función f(x)", value = "1/x")
 
     # ELEGIR COTAS DE x
+    
+    a_texto = st.text_input("Limite inferior de x", value = "1")
 
-    tipo_a = st.selectbox("Límite inferior de x", ["Número", "-∞"], key = "tipo_limite_inferior")
-
-    # SI a ES UN NÚMERO
-    if tipo_a == "Número":
-        a_texto = st.text_input("Valor del límite inferior", value = "1", key="limite_punto")
-        try:
+    try:
+        if a_texto.strip().lower() == "inf":
+            a = sp.oo
+        elif a_texto.strip().lower() == "-inf":
+            a = -sp.oo
+        else:
             a = sp.sympify(a_texto)
-            if not a.is_real:
-                st.error("El punto debe ser real.")
+
+            # Verificar que sea un número real y finito
+            if a.is_real is not True or a.is_finite is not True:
+                st.error("Introduce un número real finito, inf o -inf.")
                 st.stop()
-        except Exception:
-            st.error("Introduce un valor válido.")
-            st.stop()
-    else:
-        a = -sp.oo
 
-    tipo_b = st.selectbox("Límite superior de x", ["Número", "+∞"], key = "tipo_limite_superior")
+    except (ValueError, TypeError, SyntaxError, sp.SympifyError):
+        st.error("Introduce un valor válido, como 2, -3.5, pi, inf o -inf.")
+        st.stop()
 
-    # SI b ES UN NÚMERO
-    if tipo_b == "Número":
-        b_texto = st.text_input("Valor del límite superior", value = "exp(1)", key = "limite_superior")
-        try:
+    b_texto = st.text_input("Valor de a (al que x se aproxima)", value = "exp(1)")
+
+    try:
+        if b_texto.strip().lower() == "inf":
+            b = sp.oo
+        elif a_texto.strip().lower() == "-inf":
+            b = -sp.oo
+        else:
             b = sp.sympify(b_texto)
-            if not b.is_real:
-                st.error("El punto debe ser real.")
+
+            # Verificar que sea un número real y finito
+            if b.is_real is not True or b.is_finite is not True:
+                st.error("Introduce un número real finito, inf o -inf.")
                 st.stop()
-        except Exception:
-            st.error("Introduce un valor válido.")
-            st.stop()
-    elif tipo_b == "+∞":
-        b = sp.oo
+
+    except (ValueError, TypeError, SyntaxError, sp.SympifyError):
+        st.error("Introduce un valor válido, como 2, -3.5, pi, inf o -inf.")
+        st.stop()
 
     x = sp.symbols("x")
 

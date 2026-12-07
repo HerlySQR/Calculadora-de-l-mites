@@ -17,6 +17,51 @@ st.title("Calculadora de límites")
 
 st.write("Explora funciones, límites, derivadas, integrales y series.")
 
+st.write("Para operaciones básicas:")
+
+st.write(
+    r"- $1+2:~$1+2"
+)
+
+st.write(
+    r"- $1-2:~$1-2"
+)
+
+st.write(
+    r"- $1\times 2:~$1*2"
+)
+
+st.write(
+    r"- $\frac{1}{2}:~$1/2"
+)
+
+st.write(
+    r"- $2^3:~$2^3 o 2**3"
+)
+
+st.write("Para valores y funciones especiales especiales:")
+
+st.write(
+    r"- $\pi:~$pi"
+)
+st.write(
+    r"- $e^x:~$exp(x)"
+)
+st.write(
+    r"- $\sqrt{x}:~$sqrt(x)"
+)
+st.write(
+    r"- $\sqrt[n]{x}:~$(x)^(1/n)"
+)
+st.write(
+    r"- $x!:~$factorial(x)"
+)
+st.write(
+    r"- Soporta: sin, cos, tan, cot, sec, csc, asin, acos, atan, acot, asec, acsc, sinh, cosh, "
+    r"tanh, coth, sech, csch, asinh, acosh, atanh, acoth, asech, acsch."
+)
+
+
 # Opciones del menú
 opciones = [
     "Límite",

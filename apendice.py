@@ -539,154 +539,154 @@ def ejecutar_apendice():
                 r"\lim_{x\to 0}\frac{\sin(x)}{x}=1"
             )
 
-            with st.expander("Demostración:"):
-                st.write(
-                    "Si graficamos el círculo de radio 1:"
-                )
+            # with st.expander("Demostración:"):
+            #     st.write(
+            #         "Si graficamos el círculo de radio 1:"
+            #     )
 
-                # Crear dos columnas: deslizador a la izquierda y gráfica a la derecha
-                col_control, col_grafica = st.columns([1, 4])
+            #     # Crear dos columnas: deslizador a la izquierda y gráfica a la derecha
+            #     col_control, col_grafica = st.columns([1, 4])
 
-                # Ángulo en grados
-                with col_control:
-                    angulo_grados = st.slider(
-                        "Ángulo x (grados)",
-                        min_value=-70,
-                        max_value=70,
-                        value=45,
-                        step=1,
-                        key="angulo_circulo"
-                    )
+            #     # Ángulo en grados
+            #     with col_control:
+            #         angulo_grados = st.slider(
+            #             "Ángulo x (grados)",
+            #             min_value=-70,
+            #             max_value=70,
+            #             value=45,
+            #             step=1,
+            #             key="angulo_circulo"
+            #         )
 
-                # Convertir a radianes
-                angulo = np.radians(angulo_grados)
+            #     # Convertir a radianes
+            #     angulo = np.radians(angulo_grados)
 
-                # Coordenadas del punto sobre el círculo
-                coseno = np.cos(angulo)
-                seno = np.sin(angulo)
-                tangente = np.tan(angulo)
+            #     # Coordenadas del punto sobre el círculo
+            #     coseno = np.cos(angulo)
+            #     seno = np.sin(angulo)
+            #     tangente = np.tan(angulo)
 
-                # Crear figura
-                fig = plt.figure(figsize=(4, 4), dpi=100)
-                ax = fig.add_axes([0.12, 0.12, 0.76, 0.76])
+            #     # Crear figura
+            #     fig = plt.figure(figsize=(4, 4), dpi=100)
+            #     ax = fig.add_axes([0.12, 0.12, 0.76, 0.76])
 
-                # Círculo unitario
-                theta = np.linspace(0, 2*np.pi, 400)
+            #     # Círculo unitario
+            #     theta = np.linspace(0, 2*np.pi, 400)
 
-                ax.plot(
-                    np.cos(theta),
-                    np.sin(theta),
-                    color="blue",
-                    linewidth=2
-                )
+            #     ax.plot(
+            #         np.cos(theta),
+            #         np.sin(theta),
+            #         color="blue",
+            #         linewidth=2
+            #     )
 
-                # Ejes coordenados
-                ax.axhline(0, color="black", linewidth=1)
-                ax.axvline(0, color="black", linewidth=1)
+            #     # Ejes coordenados
+            #     ax.axhline(0, color="black", linewidth=1)
+            #     ax.axvline(0, color="black", linewidth=1)
 
-                # Radio que forma el ángulo
-                ax.plot(
-                    [0, coseno],
-                    [0, seno],
-                    color="blue",
-                    linewidth=2,
-                    label="Radio"
-                )
+            #     # Radio que forma el ángulo
+            #     ax.plot(
+            #         [0, coseno],
+            #         [0, seno],
+            #         color="blue",
+            #         linewidth=2,
+            #         label="Radio"
+            #     )
 
-                # Arco correspondiente al ángulo
-                theta_arco = np.linspace(0, angulo, 100)
+            #     # Arco correspondiente al ángulo
+            #     theta_arco = np.linspace(0, angulo, 100)
 
-                ax.plot(
-                    0.25*np.cos(theta_arco),
-                    0.25*np.sin(theta_arco),
-                    color="purple",
-                    linewidth=2
-                )
+            #     ax.plot(
+            #         0.25*np.cos(theta_arco),
+            #         0.25*np.sin(theta_arco),
+            #         color="purple",
+            #         linewidth=2
+            #     )
 
-                # Etiqueta del ángulo
-                ax.text(
-                    0.32*np.cos(angulo/2),
-                    0.32*np.sin(angulo/2),
-                    "x",
-                    color="purple",
-                    fontsize=14
-                )
+            #     # Etiqueta del ángulo
+            #     ax.text(
+            #         0.32*np.cos(angulo/2),
+            #         0.32*np.sin(angulo/2),
+            #         "x",
+            #         color="purple",
+            #         fontsize=14
+            #     )
 
-                # Segmento que representa el seno
-                ax.plot(
-                    [coseno, coseno],
-                    [0, seno],
-                    color="green",
-                    linewidth=3,
-                    label="sen(x)"
-                )
+            #     # Segmento que representa el seno
+            #     ax.plot(
+            #         [coseno, coseno],
+            #         [0, seno],
+            #         color="green",
+            #         linewidth=3,
+            #         label="sen(x)"
+            #     )
 
-                # Recta tangente al círculo en (1,0)
-                ax.axvline(
-                    1,
-                    color="gray",
-                    linestyle="--",
-                    linewidth=1.5,
-                    label="Recta tangente"
-                )
+            #     # Recta tangente al círculo en (1,0)
+            #     ax.axvline(
+            #         1,
+            #         color="gray",
+            #         linestyle="--",
+            #         linewidth=1.5,
+            #         label="Recta tangente"
+            #     )
 
-                # Segmento que representa la tangente
-                ax.plot(
-                    [1, 1],
-                    [0, tangente],
-                    color="red",
-                    linewidth=3,
-                    label="tan(x)"
-                )
+            #     # Segmento que representa la tangente
+            #     ax.plot(
+            #         [1, 1],
+            #         [0, tangente],
+            #         color="red",
+            #         linewidth=3,
+            #         label="tan(x)"
+            #     )
 
-                # Recta que une el origen con el punto de la tangente
-                ax.plot(
-                    [0, 1],
-                    [0, tangente],
-                    color="red",
-                    linestyle=":",
-                    alpha=0.6
-                )
+            #     # Recta que une el origen con el punto de la tangente
+            #     ax.plot(
+            #         [0, 1],
+            #         [0, tangente],
+            #         color="red",
+            #         linestyle=":",
+            #         alpha=0.6
+            #     )
 
-                # Etiquetas
-                ax.text(coseno + 0.05, seno, r"$(\cos x,\sin x)$", fontsize=5)
-                ax.text(coseno + 0.05, seno/2, r"$\sin(x)$", color="green", fontsize=6)
-                ax.text(1.05, tangente/2, r"$\tan(x)$", color="red", fontsize=6)
-                ax.text(-0.12, -0.12, "O", fontsize=11)
-                ax.text(1.02, -0.12, "1", fontsize=11)
+            #     # Etiquetas
+            #     ax.text(coseno + 0.05, seno, r"$(\cos x,\sin x)$", fontsize=5)
+            #     ax.text(coseno + 0.05, seno/2, r"$\sin(x)$", color="green", fontsize=6)
+            #     ax.text(1.05, tangente/2, r"$\tan(x)$", color="red", fontsize=6)
+            #     ax.text(-0.12, -0.12, "O", fontsize=11)
+            #     ax.text(1.02, -0.12, "1", fontsize=11)
 
-                # Configuración de los ejes
-                ax.set_xlim(-1.4, 1.7)
-                ax.set_ylim(-2.9, 2.9)
-                ax.set_aspect("equal")
-                ax.set_xlabel("x")
-                ax.set_ylabel("y")
-                ax.grid(alpha=0.3)
-                ax.legend(fontsize=6, loc="upper left")
+            #     # Configuración de los ejes
+            #     ax.set_xlim(-1.4, 1.7)
+            #     ax.set_ylim(-2.9, 2.9)
+            #     ax.set_aspect("equal")
+            #     ax.set_xlabel("x")
+            #     ax.set_ylabel("y")
+            #     ax.grid(alpha=0.3)
+            #     ax.legend(fontsize=6, loc="upper left")
 
-                ax.set_xlim(-1.7, 1.7)
-                ax.set_ylim(-2.9, 2.9)
+            #     ax.set_xlim(-1.7, 1.7)
+            #     ax.set_ylim(-2.9, 2.9)
 
-                ax.set_aspect("equal", adjustable="box")
-                ax.set_autoscale_on(False)
+            #     ax.set_aspect("equal", adjustable="box")
+            #     ax.set_autoscale_on(False)
 
-                ax.set_xlabel("x")
-                ax.set_ylabel("y")
-                ax.grid(alpha=0.3)
-                ax.legend(fontsize=6, loc="upper left")
+            #     ax.set_xlabel("x")
+            #     ax.set_ylabel("y")
+            #     ax.grid(alpha=0.3)
+            #     ax.legend(fontsize=6, loc="upper left")
 
-                # Mostrar gráfica en la columna derecha
-                with col_grafica:
-                    st.pyplot(fig, use_container_width=False, clear_figure=False)
+            #     # Mostrar gráfica en la columna derecha
+            #     with col_grafica:
+            #         st.pyplot(fig, use_container_width=False, clear_figure=False)
 
-                plt.close(fig)
+            #     plt.close(fig)
 
-                # Valores numéricos
-                col1, col2, col3 = st.columns(3)
+            #     # Valores numéricos
+            #     col1, col2, col3 = st.columns(3)
 
-                col1.metric("sen(x)", f"{seno:.4f}")
-                col2.metric("cos(x)", f"{coseno:.4f}")
-                col3.metric("tan(x)", f"{tangente:.4f}")
+            #     col1.metric("sen(x)", f"{seno:.4f}")
+            #     col2.metric("cos(x)", f"{coseno:.4f}")
+            #     col3.metric("tan(x)", f"{tangente:.4f}")
 
 
             st.latex(
