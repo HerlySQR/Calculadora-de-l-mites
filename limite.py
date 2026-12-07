@@ -1135,15 +1135,17 @@ def justificar_finito_infinito(funcion, x, a, limite, direccion="+"):
     except Exception:
         return None
 
-def justificar_acotacion(funcion, x, a, limite, direccion="+"):
+def justificar_acotacion(funcion, x, a, limite):
     try:
-        # Este método está diseñado para límites infinitos.
         if a not in (sp.oo, -sp.oo):
             return None
 
         numerador, denominador = sp.fraction(
             sp.together(funcion)
         )
+
+        if denominador == 0:
+            return None
 
         def calcular_limite(expr):
             return sp.limit(expr, x, a)
@@ -1160,7 +1162,71 @@ def justificar_acotacion(funcion, x, a, limite, direccion="+"):
         def es_finito(valor):
             return valor.is_finite is True
 
-        # Descomponemos el numerador en términos.
+        # Devuelve una cota superior para |expr|,siempre que pueda justificarla.
+        def cota_absoluta(expr):
+            expr = sp.sympify(expr)
+
+            # Expresión constante respecto de x.
+            if not expr.has(x):
+                return sp.Abs(expr)
+
+            # Funciones acotadas por 1.
+            if expr.func in (sp.sin, sp.cos, sp.tanh):
+                return sp.S.One
+
+            # La arcotangente está acotada por pi/2.
+            if expr.func == sp.atan:
+                return sp.pi / 2
+
+            # Si |u| <= M, entonces exp(u) <= exp(M).
+            if expr.func == sp.exp:
+                cota_interna = cota_absoluta(expr.args[0])
+
+                if cota_interna is not None:
+                    return sp.exp(cota_interna)
+
+                return None
+
+            # Cota de una suma: |u + v| <= |u| + |v|.
+            if expr.is_Add:
+                cotas = [
+                    cota_absoluta(termino)
+                    for termino in expr.args
+                ]
+
+                if any(c is None for c in cotas):
+                    return None
+
+                return sp.Add(*cotas)
+
+            # Cota de un producto.
+            if expr.is_Mul:
+                cotas = [
+                    cota_absoluta(factor)
+                    for factor in expr.args
+                ]
+
+                if any(c is None for c in cotas):
+                    return None
+
+                return sp.Mul(*cotas)
+
+            # Cota de una potencia con exponente entero no negativo.
+            if expr.is_Pow:
+                base, exponente = expr.args
+
+                if (
+                    exponente.is_integer is True
+                    and exponente.is_nonnegative is True
+                ):
+                    cota_base = cota_absoluta(base)
+
+                    if cota_base is not None:
+                        return cota_base**exponente
+
+            return None
+
+        # Separamos el numerador en términos.
         terminos = sp.Add.make_args(
             sp.expand(numerador)
         )
@@ -1169,57 +1235,40 @@ def justificar_acotacion(funcion, x, a, limite, direccion="+"):
         resto = sp.S.Zero
 
         for termino in terminos:
-
             factores = sp.Mul.make_args(termino)
 
-            factores_trig = []
-            factores_coef = []
+            factores_acotados = []
+            factores_coeficiente = []
 
             for factor in factores:
+                cota = cota_absoluta(factor)
 
-                # Seno o coseno directamente.
-                if factor.func in (sp.sin, sp.cos):
-                    factores_trig.append(factor)
-
-                # Potencias enteras no negativas de seno o coseno.
-                elif (
-                    factor.is_Pow
-                    and factor.base.func in (sp.sin, sp.cos)
-                    and factor.exp.is_integer is True
-                    and factor.exp.is_nonnegative is True
-                ):
-                    factores_trig.append(factor)
-
+                if cota is not None:
+                    factores_acotados.append((factor, cota))
                 else:
-                    # No tratamos funciones trigonométricas
-                    # anidadas dentro de otros factores.
-                    if factor.has(sp.sin, sp.cos):
-                        return None
+                    factores_coeficiente.append(factor)
 
-                    factores_coef.append(factor)
-
-            if factores_trig:
-
-                coeficiente = sp.Mul(*factores_coef)
-
-                # El coeficiente no puede contener trigonometría.
-                if coeficiente.has(sp.sin, sp.cos):
-                    return None
-
-                # Cada producto de senos y cosenos
-                # tiene valor absoluto menor o igual que 1.
-                cota = sp.Abs(
-                    coeficiente / denominador
+            if factores_acotados:
+                coeficiente = sp.Mul(
+                    *factores_coeficiente
                 )
 
-                lim_cota = calcular_limite(cota)
+                cota_producto = sp.Mul(
+                    *[c[1] for c in factores_acotados]
+                )
 
-                # La contribución trigonométrica debe tender a cero.
+                cota_termino = sp.simplify(
+                    sp.Abs(coeficiente / denominador)
+                    * cota_producto
+                )
+
+                lim_cota = calcular_limite(cota_termino)
+
                 if not coincide(lim_cota, 0):
                     return None
 
                 terminos_acotados.append(
-                    (termino, coeficiente, cota)
+                    (termino, cota_termino)
                 )
 
             else:
@@ -1228,25 +1277,27 @@ def justificar_acotacion(funcion, x, a, limite, direccion="+"):
         if not terminos_acotados:
             return None
 
+        # Calculamos la parte que no necesita acotación.
         resto = sp.simplify(resto)
 
-        # Calculamos el límite de la parte no trigonométrica.
         cociente_resto = sp.simplify(
             resto / denominador
         )
 
-        lim_resto = calcular_limite(cociente_resto)
+        if resto == 0:
+            lim_resto = sp.S.Zero
+        else:
+            lim_resto = calcular_limite(cociente_resto)
 
         if not es_finito(lim_resto):
             return None
 
-        # Verificamos el resultado final.
         if not coincide(lim_resto, limite):
             return None
 
-        # Construimos la suma de las cotas.
+        # Sumamos todas las cotas.
         suma_cotas = sp.Add(
-            *[dato[2] for dato in terminos_acotados]
+            *[dato[1] for dato in terminos_acotados]
         )
 
         lim_suma_cotas = calcular_limite(suma_cotas)
@@ -1254,60 +1305,91 @@ def justificar_acotacion(funcion, x, a, limite, direccion="+"):
         if not coincide(lim_suma_cotas, 0):
             return None
 
-        # Construimos la explicación.
-        suma_trig = sp.Add(
+        suma_acotados = sp.Add(
             *[dato[0] for dato in terminos_acotados]
         )
 
+        # Construimos la explicación.
         explicacion = [
-            ("texto",
-             "Separamos la expresión en una parte que podemos "
-             "calcular directamente y otra que contiene productos "
-             "de funciones trigonométricas:"),
-            ("latex",
-             rf"\frac{{{sp.latex(numerador)}}}"
-             rf"{{{sp.latex(denominador)}}}"
-             rf"="
-             rf"\frac{{{sp.latex(resto)}}}"
-             rf"{{{sp.latex(denominador)}}}"
-             rf"+"
-             rf"\frac{{{sp.latex(suma_trig)}}}"
-             rf"{{{sp.latex(denominador)}}}"),
-            ("texto",
-             "Sabemos que el seno y el coseno están acotados "
-             "entre -1 y 1. Por lo tanto, el valor absoluto "
-             "de cada producto trigonométrico es menor o igual "
-             "que 1."),
-            ("latex",
-             rf"\left|\frac{{{sp.latex(suma_trig)}}}"
-             rf"{{{sp.latex(denominador)}}}\right|"
-             rf"\leq {sp.latex(suma_cotas)}"),
-            ("texto",
-             "Como cada una de las cotas tiende a cero, "
-             "su suma también tiende a cero. Por el teorema "
-             "del encaje:"),
-            ("latex",
-             rf"\lim_{{x\to {sp.latex(a)}}}"
-             rf"\frac{{{sp.latex(suma_trig)}}}"
-             rf"{{{sp.latex(denominador)}}}=0"),
-            ("texto",
-             "Ahora calculamos el límite de la parte restante:"),
-            ("latex",
-             rf"\lim_{{x\to {sp.latex(a)}}}"
-             rf"\frac{{{sp.latex(resto)}}}"
-             rf"{{{sp.latex(denominador)}}}"
-             rf"={sp.latex(lim_resto)}"),
-            ("texto",
-             "Aplicando las propiedades de los límites:"),
-            ("latex",
-             rf"\lim_{{x\to {sp.latex(a)}}}f(x)"
-             rf"={sp.latex(lim_resto)}+0"
-             rf"={sp.latex(limite)}"),
-            ("texto", "Por lo tanto:"),
-            ("latex",
-             rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
-             rf"f(x)={sp.latex(limite)}}}")
+            (
+                "texto",
+                "Separamos la expresión en una parte cuyo límite "
+                "podemos calcular directamente y otra que contiene "
+                "funciones acotadas:"
+            ),
+            (
+                "latex",
+                rf"\frac{{{sp.latex(numerador)}}}"
+                rf"{{{sp.latex(denominador)}}}"
+                rf"="
+                rf"\frac{{{sp.latex(resto)}}}"
+                rf"{{{sp.latex(denominador)}}}"
+                rf"+"
+                rf"\frac{{{sp.latex(suma_acotados)}}}"
+                rf"{{{sp.latex(denominador)}}}"
+            ),
+            (
+                "texto",
+                "Utilizamos las cotas de las funciones acotadas "
+                "y la desigualdad triangular:"
+            ),
+            (
+                "latex",
+                rf"\left|"
+                rf"\frac{{{sp.latex(suma_acotados)}}}"
+                rf"{{{sp.latex(denominador)}}}"
+                rf"\right|"
+                rf"\leq {sp.latex(suma_cotas)}"
+            ),
+            (
+                "texto",
+                "Como la suma de las cotas tiende a cero, "
+                "por el teorema del encaje:"
+            ),
+            (
+                "latex",
+                rf"\lim_{{x\to {sp.latex(a)}}}"
+                rf"\frac{{{sp.latex(suma_acotados)}}}"
+                rf"{{{sp.latex(denominador)}}}=0"
+            )
         ]
+
+        if resto != 0:
+            explicacion.extend([
+                (
+                    "texto",
+                    "Ahora calculamos el límite de la parte restante:"
+                ),
+                (
+                    "latex",
+                    rf"\lim_{{x\to {sp.latex(a)}}}"
+                    rf"\frac{{{sp.latex(resto)}}}"
+                    rf"{{{sp.latex(denominador)}}}"
+                    rf"={sp.latex(lim_resto)}"
+                )
+            ])
+
+        explicacion.extend([
+            (
+                "texto",
+                "Aplicando las propiedades de los límites:"
+            ),
+            (
+                "latex",
+                rf"\lim_{{x\to {sp.latex(a)}}}f(x)"
+                rf"={sp.latex(lim_resto)}+0"
+                rf"={sp.latex(limite)}"
+            ),
+            (
+                "texto",
+                "Por lo tanto:"
+            ),
+            (
+                "latex",
+                rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
+                rf"f(x)={sp.latex(limite)}}}"
+            )
+        ])
 
         return explicacion
 
