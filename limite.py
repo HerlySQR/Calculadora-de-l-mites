@@ -1559,6 +1559,122 @@ def justificar_suma_resta(funcion, x, a, limite, direccion="+"):
     except Exception:
         return None
 
+def justificar_producto_compuesto(
+    funcion, x, a, limite, direccion="+"
+):
+    try:
+        if not funcion.is_Mul:
+            return None
+
+        factores = sp.Mul.make_args(funcion)
+
+        if len(factores) < 2:
+            return None
+
+        resultados = []
+        justificaciones = []
+
+        # Justificamos cada factor.
+        for factor in factores:
+
+            limite_factor, justificacion = justificar_termino(
+                factor, x, a, direccion
+            )
+
+            if justificacion is None:
+                return None
+
+            # Para utilizar la propiedad del producto,
+            # exigimos que todos los límites sean finitos.
+            if limite_factor.is_finite is not True:
+                return None
+
+            resultados.append(limite_factor)
+
+            justificaciones.append(
+                (factor, limite_factor, justificacion)
+            )
+
+        # Multiplicamos los límites.
+        resultado = sp.simplify(
+            sp.Mul(*resultados)
+        )
+
+        if sp.simplify(resultado - limite) != 0:
+            return None
+
+        explicacion = [
+            (
+                "texto",
+                "Descomponemos la expresión en un producto "
+                "de factores y calculamos sus límites "
+                "individualmente:"
+            ),
+            (
+                "latex",
+                rf"\lim_{{x\to {sp.latex(a)}}}"
+                rf"\left({sp.latex(funcion)}\right)"
+            )
+        ]
+
+        # Incorporamos las justificaciones parciales.
+        for i, (factor, limite_factor, justificacion) in enumerate(
+            justificaciones
+        ):
+
+            explicacion.append(
+                (
+                    "texto",
+                    f"**Factor {i + 1}:**"
+                )
+            )
+
+            # Evitamos repetir la conclusión individual.
+            justificacion = list(justificacion)
+
+            if (
+                len(justificacion) >= 2
+                and justificacion[-2][0] == "texto"
+                and "Por lo tanto" in justificacion[-2][1]
+            ):
+                justificacion = justificacion[:-2]
+
+            explicacion.extend(justificacion)
+
+        # Aplicamos la propiedad del producto.
+        explicacion.extend([
+            (
+                "texto",
+                "Como todos los límites individuales existen "
+                "y son finitos, podemos aplicar la propiedad "
+                "del producto de límites:"
+            ),
+            (
+                "latex",
+                rf"\lim_{{x\to {sp.latex(a)}}}"
+                rf"\left({sp.latex(funcion)}\right)"
+                rf"="
+                + r"\cdot".join(
+                    sp.latex(v) for v in resultados
+                )
+                + rf"={sp.latex(resultado)}"
+            ),
+            (
+                "texto",
+                "Por lo tanto:"
+            ),
+            (
+                "latex",
+                rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
+                rf"f(x)={sp.latex(limite)}}}"
+            )
+        ])
+
+        return explicacion
+
+    except Exception:
+        return None
+
 def ejecutar_limites():
     st.header("Límites")
     st.write("Introduce una función y el valor al que se aproxima x.")
