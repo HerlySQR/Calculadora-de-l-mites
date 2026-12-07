@@ -17,27 +17,19 @@ st.title("Calculadora de límites")
 
 st.write("Explora funciones, límites, derivadas, integrales y series.")
 
-st.write("Para operaciones básicas:")
+st.markdown(r"""
+Para operaciones básicas:
 
-st.write(
-    r"- $1+2:~$1+2"
-)
+- $1+2$: `1+2`
 
-st.write(
-    r"- $1-2:~$1-2"
-)
+- $1-2$: `1-2`
 
-st.write(
-    r"- $1\times 2:~$1*2"
-)
+- $1\times 2$: `1*2`
 
-st.write(
-    r"- $\frac{1}{2}:~$1/2"
-)
+- $\frac{1}{2}$: `1/2`
 
-st.write(
-    r"- $2^3:~$2^3 o 2**3"
-)
+- $2^3$: `2^3` o `2**3`
+""")
 
 st.write("Para valores y funciones especiales especiales:")
 
