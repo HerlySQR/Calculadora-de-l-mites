@@ -1435,6 +1435,11 @@ def justificar_termino(expr, x, a, direccion="+"):
                     justificacion = metodo(
                         expr, x, a, limite
                     )
+                
+                # Fracciones complejas
+                justificacion = justificar_fraccion_compleja(
+                    expr, x, a, limite
+                )
 
                 if justificacion is not None:
                     return limite, justificacion
@@ -1669,6 +1674,73 @@ def justificar_producto_compuesto(
                 rf"f(x)={sp.latex(limite)}}}"
             )
         ])
+
+        return explicacion
+
+    except Exception:
+        return None
+
+def justificar_fraccion_compleja(funcion, x, a, limite):
+    try:
+        numerador, denominador = sp.fraction(
+            sp.together(funcion)
+        )
+
+        # Simplificamos algebraicamente la fracción.
+        expresion_simplificada = sp.cancel(
+            numerador / denominador
+        )
+
+        if sp.simplify(
+            expresion_simplificada - funcion
+        ) != 0:
+            return None
+
+        num_valor = numerador.subs(x, a)
+        den_valor = denominador.subs(x, a)
+
+        # La sustitución directa debe estar definida.
+        if den_valor == 0:
+            return None
+
+        valor = sp.simplify(num_valor / den_valor)
+
+        if sp.simplify(valor - limite) != 0:
+            return None
+
+        explicacion = [
+            (
+                "texto",
+                "Simplificamos algebraicamente la fracción "
+                "compleja, reuniendo las expresiones del "
+                "numerador y del denominador:"
+            ),
+            (
+                "latex",
+                rf"\frac{{{sp.latex(numerador)}}}"
+                rf"{{{sp.latex(denominador)}}}"
+            ),
+            (
+                "texto",
+                "Ahora podemos aplicar la sustitución directa, "
+                "ya que el denominador no se anula en el punto:"
+            ),
+            (
+                "latex",
+                rf"\frac{{{sp.latex(num_valor)}}}"
+                rf"{{{sp.latex(den_valor)}}}"
+                rf"={sp.latex(valor)}"
+            ),
+            (
+                "texto",
+                "Por lo tanto:"
+            ),
+            (
+                "latex",
+                rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
+                rf"f(x)={sp.latex(limite)}}}"
+            )
+        ]
 
         return explicacion
 
