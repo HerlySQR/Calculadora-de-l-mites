@@ -1137,13 +1137,13 @@ def justificar_finito_infinito(funcion, x, a, limite, direccion="+"):
 
 def justificar_acotacion(funcion, x, a, limite, direccion="+"):
     try:
-        numerador, denominador = sp.fraction(
-            sp.together(funcion)
-        )
-
         # Este método está diseñado para límites infinitos.
         if a not in (sp.oo, -sp.oo):
             return None
+
+        numerador, denominador = sp.fraction(
+            sp.together(funcion)
+        )
 
         def calcular_limite(expr):
             return sp.limit(expr, x, a)
@@ -1157,8 +1157,8 @@ def justificar_acotacion(funcion, x, a, limite, direccion="+"):
             except Exception:
                 return False
 
-        def es_infinito(valor):
-            return valor in (sp.oo, -sp.oo)
+        def es_finito(valor):
+            return valor.is_finite is True
 
         # Descomponemos el numerador en términos.
         terminos = sp.Add.make_args(
@@ -1167,76 +1167,103 @@ def justificar_acotacion(funcion, x, a, limite, direccion="+"):
 
         terminos_acotados = []
         resto = sp.S.Zero
-        cota = sp.S.Zero
 
         for termino in terminos:
 
-            trigonometria = termino.atoms(sp.sin, sp.cos)
+            factores = sp.Mul.make_args(termino)
 
-            # Buscamos términos con exactamente un seno o coseno.
-            if len(trigonometria) == 1:
+            factores_trig = []
+            factores_coef = []
 
-                trig = next(iter(trigonometria))
-                coeficiente = sp.simplify(termino / trig)
+            for factor in factores:
 
-                # El coeficiente debe ser constante, real y finito.
-                if (
-                    not coeficiente.has(x)
-                    and coeficiente.is_real is True
-                    and coeficiente.is_finite is True
+                # Seno o coseno directamente.
+                if factor.func in (sp.sin, sp.cos):
+                    factores_trig.append(factor)
+
+                # Potencias enteras no negativas de seno o coseno.
+                elif (
+                    factor.is_Pow
+                    and factor.base.func in (sp.sin, sp.cos)
+                    and factor.exp.is_integer is True
+                    and factor.exp.is_nonnegative is True
                 ):
-                    terminos_acotados.append(termino)
+                    factores_trig.append(factor)
 
-                    cota += sp.Abs(coeficiente)
-                    continue
+                else:
+                    # No tratamos funciones trigonométricas
+                    # anidadas dentro de otros factores.
+                    if factor.has(sp.sin, sp.cos):
+                        return None
 
-            resto += termino
+                    factores_coef.append(factor)
+
+            if factores_trig:
+
+                coeficiente = sp.Mul(*factores_coef)
+
+                # El coeficiente no puede contener trigonometría.
+                if coeficiente.has(sp.sin, sp.cos):
+                    return None
+
+                # Cada producto de senos y cosenos
+                # tiene valor absoluto menor o igual que 1.
+                cota = sp.Abs(
+                    coeficiente / denominador
+                )
+
+                lim_cota = calcular_limite(cota)
+
+                # La contribución trigonométrica debe tender a cero.
+                if not coincide(lim_cota, 0):
+                    return None
+
+                terminos_acotados.append(
+                    (termino, coeficiente, cota)
+                )
+
+            else:
+                resto += termino
 
         if not terminos_acotados:
             return None
 
         resto = sp.simplify(resto)
-        suma_acotada = sp.Add(*terminos_acotados)
-        cota = sp.simplify(cota)
 
-        # La cota debe ser positiva.
-        if cota == 0:
-            return None
-
-        # El denominador debe tender a infinito.
-        lim_den = calcular_limite(denominador)
-
-        if not es_infinito(lim_den):
-            return None
-
-        # La parte restante debe tener un límite finito.
+        # Calculamos el límite de la parte no trigonométrica.
         cociente_resto = sp.simplify(
             resto / denominador
         )
 
         lim_resto = calcular_limite(cociente_resto)
 
-        if lim_resto.is_finite is not True:
+        if not es_finito(lim_resto):
             return None
 
-        # Comprobamos que la cota dividida entre
-        # el valor absoluto del denominador tienda a cero.
-        lim_cota = calcular_limite(
-            cota / sp.Abs(denominador)
-        )
-
-        if not coincide(lim_cota, 0):
-            return None
-
-        # Comprobamos el resultado final.
+        # Verificamos el resultado final.
         if not coincide(lim_resto, limite):
             return None
 
+        # Construimos la suma de las cotas.
+        suma_cotas = sp.Add(
+            *[dato[2] for dato in terminos_acotados]
+        )
+
+        lim_suma_cotas = calcular_limite(suma_cotas)
+
+        if not coincide(lim_suma_cotas, 0):
+            return None
+
         # Construimos la explicación.
+        suma_trig = sp.Add(
+            *[dato[0] for dato in terminos_acotados]
+        )
+
         explicacion = [
             ("texto",
-             "Separamos la expresión en una parte acotada "
-             "y otra parte cuyo límite podemos calcular:"),
+             "Separamos la expresión en una parte que podemos "
+             "calcular directamente y otra que contiene productos "
+             "de funciones trigonométricas:"),
             ("latex",
              rf"\frac{{{sp.latex(numerador)}}}"
              rf"{{{sp.latex(denominador)}}}"
@@ -1244,32 +1271,27 @@ def justificar_acotacion(funcion, x, a, limite, direccion="+"):
              rf"\frac{{{sp.latex(resto)}}}"
              rf"{{{sp.latex(denominador)}}}"
              rf"+"
-             rf"\frac{{{sp.latex(suma_acotada)}}}"
+             rf"\frac{{{sp.latex(suma_trig)}}}"
              rf"{{{sp.latex(denominador)}}}"),
             ("texto",
              "Sabemos que el seno y el coseno están acotados "
-             "entre -1 y 1. Por lo tanto:"),
+             "entre -1 y 1. Por lo tanto, el valor absoluto "
+             "de cada producto trigonométrico es menor o igual "
+             "que 1."),
             ("latex",
-             rf"\left|{sp.latex(suma_acotada)}\right|"
-             rf"\leq {sp.latex(cota)}"),
-            ("texto",
-             "Dividiendo entre el valor absoluto del denominador:"),
-            ("latex",
-             rf"\left|\frac{{{sp.latex(suma_acotada)}}}"
+             rf"\left|\frac{{{sp.latex(suma_trig)}}}"
              rf"{{{sp.latex(denominador)}}}\right|"
-             rf"\leq"
-             rf"\frac{{{sp.latex(cota)}}}"
-             rf"{{|{sp.latex(denominador)}|}}"),
+             rf"\leq {sp.latex(suma_cotas)}"),
             ("texto",
-             "Como el denominador tiende a infinito en valor "
-             "absoluto, el extremo derecho tiende a cero. "
-             "Por el teorema del encaje:"),
+             "Como cada una de las cotas tiende a cero, "
+             "su suma también tiende a cero. Por el teorema "
+             "del encaje:"),
             ("latex",
              rf"\lim_{{x\to {sp.latex(a)}}}"
-             rf"\frac{{{sp.latex(suma_acotada)}}}"
+             rf"\frac{{{sp.latex(suma_trig)}}}"
              rf"{{{sp.latex(denominador)}}}=0"),
             ("texto",
-             "Calculamos el límite de la parte restante:"),
+             "Ahora calculamos el límite de la parte restante:"),
             ("latex",
              rf"\lim_{{x\to {sp.latex(a)}}}"
              rf"\frac{{{sp.latex(resto)}}}"
