@@ -1023,6 +1023,138 @@ def justificar_lhopital(funcion, x, a, limite, direccion="+"):
     except Exception:
         return None
 
+def justificar_finito_infinito(funcion, x, a, limite, direccion="+"):
+    try:
+        def calcular_limite(expr):
+            if a in (sp.oo, -sp.oo):
+                return sp.limit(expr, x, a)
+            return sp.limit(expr, x, a, dir=direccion)
+
+        def coincide(valor, esperado):
+            try:
+                return (
+                    valor == esperado
+                    or sp.simplify(valor - esperado) == 0
+                )
+            except Exception:
+                return False
+
+        def es_finito(valor):
+            return (
+                valor.is_finite is True
+                and valor.is_real is True
+            )
+
+        def es_infinito(valor):
+            return valor in (sp.oo, -sp.oo)
+
+        # CASO 1: FINITO / INFINITO
+        numerador, denominador = sp.fraction(
+            sp.together(funcion)
+        )
+
+        lim_num = calcular_limite(numerador)
+        lim_den = calcular_limite(denominador)
+
+        if es_finito(lim_num) and es_infinito(lim_den):
+
+            valor = sp.S.Zero
+
+            if not coincide(valor, limite):
+                return None
+
+            explicacion = [
+                ("texto",
+                 "Calculamos por separado los límites del numerador "
+                 "y del denominador:"),
+                ("latex",
+                 rf"\lim_{{x\to {sp.latex(a)}}}"
+                 rf"{sp.latex(numerador)}={sp.latex(lim_num)}"),
+                ("latex",
+                 rf"\lim_{{x\to {sp.latex(a)}}}"
+                 rf"{sp.latex(denominador)}={sp.latex(lim_den)}"),
+                ("texto",
+                 "Aplicamos las propiedades de los límites. "
+                 "Un número finito dividido entre una cantidad "
+                 "que tiende a infinito tiende a cero:"),
+                ("latex",
+                 rf"\lim_{{x\to {sp.latex(a)}}}f(x)"
+                 rf"=\frac{{{sp.latex(lim_num)}}}"
+                 rf"{{{sp.latex(lim_den)}}}=0"),
+                ("texto", "Por lo tanto:"),
+                ("latex",
+                 rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
+                 rf"f(x)={sp.latex(limite)}}}")
+            ]
+
+            return explicacion
+
+        # CASO 2: FINITO * INFINITO
+        factores = sp.Mul.make_args(sp.factor(funcion))
+
+        if len(factores) == 2:
+            f1, f2 = factores
+
+            lim1 = calcular_limite(f1)
+            lim2 = calcular_limite(f2)
+
+            if es_finito(lim1) and es_infinito(lim2):
+                finito, infinito = f1, f2
+                valor_finito, valor_infinito = lim1, lim2
+
+            elif es_finito(lim2) and es_infinito(lim1):
+                finito, infinito = f2, f1
+                valor_finito, valor_infinito = lim2, lim1
+
+            else:
+                return None
+
+            # El factor finito debe ser distinto de cero.
+            if valor_finito == 0:
+                return None
+
+            resultado = (
+                sp.oo if valor_finito > 0
+                else -sp.oo
+            )
+
+            if valor_infinito == -sp.oo:
+                resultado = -resultado
+
+            if not coincide(resultado, limite):
+                return None
+
+            explicacion = [
+                ("texto",
+                 "Separamos los factores y calculamos sus límites:"),
+                ("latex",
+                 rf"\lim_{{x\to {sp.latex(a)}}}"
+                 rf"{sp.latex(finito)}={sp.latex(valor_finito)}"),
+                ("latex",
+                 rf"\lim_{{x\to {sp.latex(a)}}}"
+                 rf"{sp.latex(infinito)}={sp.latex(valor_infinito)}"),
+                ("texto",
+                 "Aplicamos la propiedad del producto de límites: "
+                 "un número finito distinto de cero multiplicado "
+                 "por una cantidad que tiende a infinito conserva "
+                 "el signo correspondiente:"),
+                ("latex",
+                 rf"{sp.latex(valor_finito)}"
+                 rf"\cdot {sp.latex(valor_infinito)}"
+                 rf"={sp.latex(resultado)}"),
+                ("texto", "Por lo tanto:"),
+                ("latex",
+                 rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
+                 rf"f(x)={sp.latex(limite)}}}")
+            ]
+
+            return explicacion
+
+        return None
+
+    except Exception:
+        return None
+
 def ejecutar_limites():
     st.header("Límites")
     st.write("Introduce una función y el valor al que se aproxima x.")
@@ -1107,6 +1239,10 @@ def ejecutar_limites():
                 # Conjugado para indeterminaciones infinito - infinito
                 if justificacion is None:
                     justificacion = justificar_conjugado(funcion, x, a, limite)
+
+                # Finito / infinito y finito * infinito
+                if justificacion is None:
+                    justificacion = justificar_finito_infinito(funcion, x, a, limite)
 
                 # L' Hopital
                 if justificacion is None:
@@ -1332,6 +1468,10 @@ def ejecutar_limites():
                     # Transformación de producto en cociente
                     if justificacion is None:
                         justificacion = justificar_producto_cociente(funcion, x, a, limite)
+
+                    # Finito / infinito y finito * infinito
+                    if justificacion is None:
+                        justificacion = justificar_finito_infinito(funcion, x, a, limite)
 
                     # L' Hopital
                     if justificacion is None:
