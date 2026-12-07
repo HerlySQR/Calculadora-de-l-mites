@@ -6,7 +6,8 @@ import sympy as sp
 st.set_page_config(
     page_title = "Calculadora de límites",
     page_icon = "📘",
-    layout = "wide"
+    layout = "wide",
+    initial_sidebar_state="collapsed"
 )
 
 # CONTROL DEL MENÚ
@@ -87,3 +88,17 @@ elif seccion == "Integral":
 elif seccion == "Suma infinita":
     from suma_infinita import ejecutar_sumas_infinitas
     ejecutar_sumas_infinitas()
+
+with st.sidebar:
+    
+    st.divider()
+    st.markdown("### Contacto")
+    st.markdown("📱 [WhatsApp](https://wa.me/51957378781)")
+
+st.divider()
+
+st.markdown("### Contacto")
+
+st.write("Si tienes alguna consulta o sugerencia, puedes comunicarte conmigo:")
+
+st.markdown("📱 **WhatsApp:** [+51 957 378 781](https://wa.me/51957378781)")
