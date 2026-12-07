@@ -901,6 +901,128 @@ def justificar_limite_notable(funcion, x, a, limite):
     except Exception:
         return None
 
+def justificar_lhopital(funcion, x, a, limite, direccion="+"):
+    try:
+        numerador, denominador = sp.fraction(
+            sp.together(funcion)
+        )
+
+        if denominador == 1:
+            return None
+
+        def calcular_limite(expr):
+            if a in (sp.oo, -sp.oo):
+                return sp.limit(expr, x, a)
+            return sp.limit(expr, x, a, dir=direccion)
+
+        def es_infinito(valor):
+            return valor in (sp.oo, -sp.oo)
+
+        def es_indeterminacion(num, den):
+            lim_num = calcular_limite(num)
+            lim_den = calcular_limite(den)
+
+            return (
+                (lim_num == 0 and lim_den == 0)
+                or (
+                    es_infinito(lim_num)
+                    and es_infinito(lim_den)
+                )
+            )
+
+        def coincide(valor, esperado):
+            return (
+                valor == esperado
+                or sp.simplify(valor - esperado) == 0
+            )
+
+        # Comprobamos la indeterminación inicial.
+        if not es_indeterminacion(numerador, denominador):
+            return None
+
+        explicacion = [
+            ("texto",
+             "Al calcular los límites del numerador y del denominador, "
+             "obtenemos una indeterminación de la forma $0/0$ o "
+             "$\\infty/\\infty$. Aplicamos la regla de L'Hôpital:"),
+            ("latex",
+             rf"\lim_{{x\to {sp.latex(a)}}}"
+             rf"\frac{{{sp.latex(numerador)}}}"
+             rf"{{{sp.latex(denominador)}}}")
+        ]
+
+        num_actual = numerador
+        den_actual = denominador
+
+        for i in range(5):
+
+            num_derivado = sp.diff(num_actual, x)
+            den_derivado = sp.diff(den_actual, x)
+
+            if den_derivado == 0:
+                return None
+
+            num_derivado = sp.simplify(num_derivado)
+            den_derivado = sp.simplify(den_derivado)
+
+            # Mostramos las derivadas.
+            explicacion.extend([
+                ("texto",
+                 "Derivamos el numerador y el denominador:"),
+                ("latex",
+                 rf"\lim_{{x\to {sp.latex(a)}}}"
+                 rf"\frac{{{sp.latex(num_actual)}}}"
+                 rf"{{{sp.latex(den_actual)}}}"
+                 rf"="
+                 rf"\lim_{{x\to {sp.latex(a)}}}"
+                 rf"\frac{{{sp.latex(num_derivado)}}}"
+                 rf"{{{sp.latex(den_derivado)}}}")
+            ])
+
+            # Si sigue siendo una indeterminación, repetimos.
+            if es_indeterminacion(num_derivado, den_derivado):
+                num_actual = num_derivado
+                den_actual = den_derivado
+                continue
+
+            # Simplificamos el cociente de las derivadas.
+            cociente = sp.radsimp(
+                sp.simplify(num_derivado / den_derivado)
+            )
+
+            # Calculamos el límite.
+            valor = sp.sympify(calcular_limite(cociente))
+
+            if valor.has(sp.nan, sp.zoo, sp.oo, -sp.oo):
+                return None
+
+            if not coincide(valor, limite):
+                return None
+
+            # Mostramos la simplificación.
+            explicacion.extend([
+                ("texto",
+                 "Simplificamos el cociente de las derivadas:"),
+                ("latex",
+                 rf"\lim_{{x\to {sp.latex(a)}}}"
+                 rf"\left({sp.latex(cociente)}\right)"),
+                ("texto",
+                 "Calculamos el límite obtenido:"),
+                ("latex",
+                 rf"{sp.latex(valor)}"),
+                ("texto", "Por lo tanto:"),
+                ("latex",
+                 rf"\boxed{{\lim_{{x\to {sp.latex(a)}}}"
+                 rf"f(x)={sp.latex(limite)}}}")
+            ])
+
+            return explicacion
+
+        return None
+
+    except Exception:
+        return None
+
 def ejecutar_limites():
     st.header("Límites")
     st.write("Introduce una función y el valor al que se aproxima x.")
@@ -985,6 +1107,10 @@ def ejecutar_limites():
                 # Conjugado para indeterminaciones infinito - infinito
                 if justificacion is None:
                     justificacion = justificar_conjugado(funcion, x, a, limite)
+
+                # L' Hopital
+                if justificacion is None:
+                    justificacion = justificar_lhopital(funcion, x, a, limite)
 
                 # Mostrar la justificación
                 if justificacion is not None:
@@ -1206,6 +1332,10 @@ def ejecutar_limites():
                     # Transformación de producto en cociente
                     if justificacion is None:
                         justificacion = justificar_producto_cociente(funcion, x, a, limite)
+
+                    # L' Hopital
+                    if justificacion is None:
+                        justificacion = justificar_lhopital(funcion, x, a, limite)
 
                     # Mostrar la justificación
                     if justificacion is not None:
