@@ -92,7 +92,7 @@ elif seccion == "Suma infinita":
 with st.sidebar:
     
     st.divider()
-    st.markdown("### Contacto")
+    st.markdown("### Manda sugerencias a este contacto")
     st.markdown("📱 [WhatsApp](https://wa.me/51957378781)")
 
 st.divider()

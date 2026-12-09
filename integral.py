@@ -314,7 +314,7 @@ def ejecutar_integrales():
         st.error("Introduce un valor válido, como 2, -3.5, pi, inf o -inf.")
         st.stop()
 
-    b_texto = st.text_input("Valor de a (al que x se aproxima)", value = "exp(1)")
+    b_texto = st.text_input("Limite superior de x", value = "exp(1)")
 
     try:
         if b_texto.strip().lower() == "inf":
