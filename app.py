@@ -95,10 +95,24 @@ with st.sidebar:
     st.markdown("### Manda sugerencias a este contacto")
     st.markdown("📱 [WhatsApp](https://wa.me/51957378781)")
 
+    st.divider()
+    st.markdown("### También puedes responder esta encuesta de satisfacción:")
+    st.markdown("https://forms.gle/KqhEsEMA9wQh3NKt9")
+
 st.divider()
 
-st.markdown("### Contacto")
+columnas = st.columns(2)
 
-st.write("Si tienes alguna consulta o sugerencia, puedes comunicarte conmigo:")
+with columnas[0]:
+    st.markdown("### Contacto")
 
-st.markdown("📱 **WhatsApp:** [+51 957 378 781](https://wa.me/51957378781)")
+    st.write("Si tienes alguna consulta o sugerencia, puedes comunicarte conmigo:")
+
+    st.markdown("📱 **WhatsApp:** [+51 957 378 781](https://wa.me/51957378781)")
+
+with columnas[1]:
+    st.markdown("### Satisfacción")
+
+    st.write("Puedes responder esta encuesta de satisfacción:")
+
+    st.markdown("https://forms.gle/KqhEsEMA9wQh3NKt9")
