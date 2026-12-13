@@ -14,7 +14,7 @@ st.set_page_config(
 if "seccion" not in st.session_state:
     st.session_state.seccion = "Límite"
 
-st.title("Calculadora de límites")
+st.title("Plataforma Digital Interactiva para la Enseñanza y el Aprendizaje del Cálculo")
 
 st.write("Explora funciones, límites, derivadas, integrales y series.")
 
